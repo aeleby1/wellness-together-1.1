@@ -1,2 +1,96 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#142338"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><title>Wellness Together 1.2</title><style>
-*{box-sizing:border-box}body{margin:0;background:var(--bg,#edf2f7);color:var(--fg,#142338);font:var(--size,18px)/1.5 system-ui,sans-serif}header,main,nav{max-width:760px;margin:auto;padding:16px}header{display:flex;justify-content:space-between;align-items:center}h1,h2,h3,p{margin:0 0 12px}h1{font-size:1.65rem}section{background:var(--panel,white);padding:20px;border-radius:20px;margin:12px 0;border:1px solid #8793a455}button,input,select,textarea{font:inherit;min-height:48px;border-radius:10px;padding:10px;border:1px solid #8492a4}input,select,textarea{width:100%;background:var(--panel,white);color:inherit}button{cursor:pointer;background:var(--accent,#2458c6);color:var(--ink,white);font-weight:650}button.secondary{background:var(--panel,white);color:var(--fg,#142338)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #e28c00;outline-offset:3px}label{display:block;margin:10px 0}nav{position:sticky;bottom:0;background:var(--panel,white);display:flex;gap:6px;flex-wrap:wrap;z-index:2}nav button{flex:1;padding:8px;font-size:.9em}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.big{font-size:2.5em;font-weight:750;line-height:1.2}progress{width:100%;height:16px;accent-color:var(--accent)}small{font-size:.85em}video{width:100%;max-height:280px} .entry{border-top:1px solid #8793a466;padding:12px 0} [hidden]{display:none!important}body{padding-bottom:12px}.connection{max-width:760px;margin:auto;padding:0 16px}.connection:has(span:empty){display:none}nav{bottom:env(safe-area-inset-bottom,0px)}button:disabled{opacity:.65}.grid>*{min-width:0}</style><header><div><h1 id="brand"></h1><small>Version 1.2</small></div><button id="sign-out" class="secondary" onclick="signOut()" hidden>Sign out</button></header><aside class="connection"><span id="sync-note" role="status"></span> <button id="retry-sync" onclick="flushAccount()" hidden>Retry sync</button></aside><main id="main"></main><nav aria-label="Main navigation" id="nav"></nav><script src="config.js"></script><script src="hybrid.js"></script><script src="account.js"></script><script src="features.js"></script><script src="passkeys.js"></script><script src="app.js"></script></html>
+*{box-sizing:border-box}body{margin:0;background:var(--bg,#edf2f7);color:var(--fg,#142338);font:var(--size,18px)/1.5 system-ui,sans-serif}header,main,nav{max-width:760px;margin:auto;padding:16px}header{display:flex;justify-content:space-between;align-items:center}h1,h2,h3,p{margin:0 0 12px}h1{font-size:1.65rem}section{background:var(--panel,white);padding:20px;border-radius:20px;margin:12px 0;border:1px solid #8793a455}button,input,select,textarea{font:inherit;min-height:48px;border-radius:10px;padding:10px;border:1px solid #8492a4}input,select,textarea{width:100%;background:var(--panel,white);color:inherit}button{cursor:pointer;background:var(--accent,#2458c6);color:var(--ink,white);font-weight:650}button.secondary{background:var(--panel,white);color:var(--fg,#142338)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #e28c00;outline-offset:3px}label{display:block;margin:10px 0}nav{position:sticky;bottom:0;background:var(--panel,white);display:flex;gap:6px;flex-wrap:wrap;z-index:2}nav button{flex:1;padding:8px;font-size:.9em}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.big{font-size:2.5em;font-weight:750;line-height:1.2}progress{width:100%;height:16px;accent-color:var(--accent)}small{font-size:.85em}video{width:100%;max-height:280px} .entry{border-top:1px solid #8793a466;padding:12px 0} [hidden]{display:none!important}body{padding-bottom:12px}.connection{max-width:760px;margin:auto;padding:0 16px}.connection:has(span:empty){display:none}nav{bottom:env(safe-area-inset-bottom,0px)}button:disabled{opacity:.65}.grid>*{min-width:0}body{padding-bottom:4px}
+header{gap:12px}header h1{margin-bottom:0}header small{color:var(--fg);opacity:.76}
+#profile-link{margin-left:auto}
+#nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px;gap:4px;border:1px solid #8793a455;border-radius:18px 18px 0 0;box-shadow:0 -4px 30px #081e2420}
+#nav button{border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 2px;min-width:0;min-height:54px;font-size:clamp(.62rem,2.5vw,.86rem);line-height:1.2}
+.nav-icon{font-size:1.16rem;line-height:1.2}
+.today-hero,.login-heading{background:#0d292b;color:#fff;border-radius:22px;padding:clamp(19px,5vw,32px);margin-bottom:16px}
+.today-hero h2,.login-heading h2{font-size:clamp(1.8rem,7vw,3rem);line-height:1.1;margin-top:6px}
+.section-tag{color:#49d9ca;font-weight:750}
+.nutrition-card{display:grid;gap:8px}
+.calorie-ring{width:176px;aspect-ratio:1;max-width:100%;margin:0 auto 16px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#168a80 var(--progress),#8793a455 0);padding:11px}
+.calorie-ring>div{width:100%;height:100%;border-radius:50%;background:var(--panel,white);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:.78em}
+.calorie-ring b{font-size:2.2em;line-height:1.1}
+.section-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}
+.login-card{max-width:560px;margin:16px auto}
+@media(max-width:430px){main,header{padding:12px}section{padding:14px}header h1{font-size:1.18rem}header button{font-size:.75em;padding:6px}}
+:root{color-scheme:dark;--ink:#fff;--accent:#8e38de;--bg:#09080e;--panel:#15121e;--fg:#f8f5ff;--muted:#bcb4cc}
+body.mockup-theme{background:radial-gradient(ellipse at 55% -15%,#2e124f 0%,transparent 45%),#09080e;color:#f8f5ff;--bg:#09080e;--panel:#15121e;--fg:#f8f5ff;--ink:#fff;--accent:#8e38de}
+.mockup-theme header{border-bottom:1px solid #a56ade33;padding-block:16px}
+.mockup-theme #brand{font:italic 700 clamp(1.35rem,3vw,2.1rem) Georgia,serif;letter-spacing:-.04em}
+.mockup-theme header small,.mockup-theme .connection{color:var(--muted)}
+.mockup-theme main{padding-bottom:22px}
+.mockup-theme section{border:1px solid #ac79de30;background:linear-gradient(150deg,#1a1526,#111019);border-radius:16px;box-shadow:0 7px 22px #0003}
+.mockup-theme button{background:linear-gradient(135deg,#a34cf1,#6120ab);border-color:#b674ee55;box-shadow:inset 0 1px #fff2}
+.mockup-theme button.secondary{background:#1a1726;color:#f8f5ff;border-color:#a585be35}
+.mockup-theme input,.mockup-theme select,.mockup-theme textarea{background:#12101a;color:#f8f5ff;border-color:#a585be55}
+.mockup-theme a{color:#d6a2ff}
+.mockup-theme .section-tag{color:#dbabff}
+.mockup-theme .today-hero,.mockup-theme .login-heading{background:radial-gradient(ellipse at 86% 35%,#9c37ed75,transparent 45%),linear-gradient(130deg,#2a1245,#100d1d 62%);border:1px solid #bd72ff57;box-shadow:inset 0 0 34px #9236f322}
+.mockup-theme .today-hero .hero-line,.mockup-theme .login-heading h2{font-family:Georgia,serif;font-style:italic;font-weight:700}
+.mockup-theme .today-hero h2{font-size:clamp(1.5rem,4.5vw,2.5rem)}
+.mockup-theme .hero-line{font-size:clamp(1.45rem,5vw,2.5rem);margin-bottom:6px;color:#e0b2ff}
+.mockup-theme #nav{background:#100d18;border-color:#ac79de38;z-index:6}
+.mockup-theme #nav button{box-shadow:none}
+.mockup-theme #nav button.secondary{background:transparent;color:#cbc1da}
+.mockup-theme #nav button[aria-current=page]{color:#f6e5ff}
+.mockup-theme .nav-icon{color:#d8a7ff}
+.mockup-theme .quick-grid,.mockup-theme .metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.mockup-theme .metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mockup-theme .quick-grid button{font-size:clamp(.72rem,2.8vw,.96rem);min-width:0}
+.mockup-theme .metric-grid>div{background:#161320;border:1px solid #ac79de38;border-radius:14px;padding:12px 5px;text-align:center}
+.mockup-theme .metric-grid small{color:#c8bdd5}
+.mockup-theme .metric-ring{display:grid;place-items:center;width:clamp(47px,14vw,66px);aspect-ratio:1;margin:0 auto 8px;border-radius:50%;border:4px solid var(--ring);font-size:clamp(.66rem,2.65vw,.93rem);box-shadow:0 0 14px color-mix(in srgb,var(--ring),transparent 72%)}
+.mockup-theme .progress-cyan{--ring:#48c7fc}.mockup-theme .progress-teal{--ring:#22d3b3}.mockup-theme .progress-violet{--ring:#bb74ff}
+.mockup-theme .focus-card{background:linear-gradient(110deg,#35134d,#1d172c);border-color:#b26ce65c}
+.mockup-theme progress{accent-color:#aa60f4}
+.mockup-theme .calorie-ring{background:conic-gradient(#b05cfa 0%,#4fd5f3 var(--progress),#332945 var(--progress))}
+@media(min-width:1050px){body.mockup-theme{display:grid;grid-template-columns:210px minmax(0,900px);grid-template-rows:auto auto 1fr;column-gap:24px;justify-content:center;padding:0 20px 14px}.mockup-theme header,.mockup-theme main,.mockup-theme .connection{grid-column:2;max-width:none;width:100%;margin:0}.mockup-theme header{grid-row:1}.mockup-theme .connection{grid-row:2;padding-top:8px}.mockup-theme main{grid-row:3}.mockup-theme #nav{grid-column:1;grid-row:1 / 4;align-self:start;top:20px;bottom:auto;width:100%;max-width:none;display:flex;flex-direction:column;padding:14px;gap:8px;margin:20px 0 0;border-radius:17px}.mockup-theme #nav button{flex-direction:row;justify-content:flex-start;padding:9px 12px;gap:12px;font-size:1rem}.mockup-theme #nav:empty{display:none}body.mockup-theme:has(nav:empty){display:block}.mockup-theme:has(nav:empty) header,.mockup-theme:has(nav:empty) main{max-width:650px;margin:auto}}
+body.mockup-theme{--brand-accent:var(--accent,#8e38de);--brand-glow:color-mix(in srgb,var(--brand-accent) 30%,transparent);--surface-top:#1a1526;--surface-bottom:#111019;--quiet-surface:#1a1726;--nav-surface:#100d18;--border:color-mix(in srgb,var(--brand-accent) 30%,#41404b);--muted:#bcb4cc;--text:#f8f5ff;color:var(--text);background:radial-gradient(ellipse at 55% -15%,var(--brand-glow),transparent 46%),var(--page,#09080e)}
+html[data-theme=light] {color-scheme:light}
+html[data-theme=light] body.mockup-theme{--page:#f4f2f8;--text:#211932;--muted:#50465e;--surface-top:#fff;--surface-bottom:#f9f7fc;--quiet-surface:#ebe7f1;--nav-surface:#faf8fd;--border:color-mix(in srgb,var(--brand-accent) 22%,#d3cbdc)}
+html[data-theme=contrast] body.mockup-theme{--page:#000;--text:#fff;--muted:#fff;--surface-top:#0b0b0b;--surface-bottom:#000;--quiet-surface:#151515;--nav-surface:#000;--border:#64616b}
+.mockup-theme section,.mockup-theme .metric-grid>div{background:linear-gradient(150deg,var(--surface-top),var(--surface-bottom));border-color:var(--border)}
+.mockup-theme button{background:var(--brand-accent);color:var(--ink,#fff);border-color:var(--border)}
+.mockup-theme button.secondary,.mockup-theme input,.mockup-theme select,.mockup-theme textarea{background:var(--quiet-surface);color:var(--text);border-color:var(--border)}
+.mockup-theme nav#nav{background:var(--nav-surface);border-color:var(--border)}
+.mockup-theme nav#nav button.secondary{color:var(--text)}
+.mockup-theme nav#nav button[aria-current=page]{color:var(--ink,#fff)}
+.mockup-theme nav#nav button[aria-current=page] .nav-icon{color:inherit}
+.mockup-theme .nav-icon,.mockup-theme a{color:color-mix(in srgb,var(--brand-accent) 75%,var(--text))}
+.mockup-theme .today-hero,.mockup-theme .login-heading{background:radial-gradient(ellipse at 86% 35%,var(--brand-glow),transparent 55%),linear-gradient(130deg,color-mix(in srgb,var(--brand-accent) 32%,#140c1e),#0d0c15);color:#fff;border-color:var(--border);box-shadow:none}
+.mockup-theme .today-hero .hero-line,.mockup-theme .section-tag{color:color-mix(in srgb,var(--brand-accent) 27%,#fff)}
+.mockup-theme .focus-card{background:linear-gradient(110deg,var(--brand-glow),var(--surface-top));border-color:var(--border)}
+.mockup-theme .metric-grid small{color:var(--muted)}
+.mockup-theme .calorie-ring>div{background:var(--surface-top)}
+.mockup-theme .calorie-ring{background:conic-gradient(var(--brand-accent),#4fd5f3 var(--progress),var(--quiet-surface) var(--progress))}
+.mockup-theme progress{accent-color:var(--brand-accent)}
+.mockup-theme #profile-link.avatar-button{padding:0;width:46px;height:46px;min-width:46px;min-height:46px;border-radius:50%;font-size:1.6rem;background:var(--quiet-surface);color:var(--text);border:2px solid var(--brand-accent)}
+html[data-density=compact] .mockup-theme section{padding:12px;margin-block:8px}
+html[data-density=compact] .mockup-theme .today-hero{padding:14px}
+html[data-density=compact] .mockup-theme #nav button{min-height:44px}
+.mockup-theme .screen-title{text-align:center;font-size:clamp(1.4rem,5vw,1.9rem);margin:7px 0 16px}
+.mockup-theme .segmented{position:static;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;border-radius:14px;background:var(--quiet-surface);padding:4px;margin:0 0 16px;border:1px solid var(--border);box-shadow:none}
+.mockup-theme .segmented button{padding:4px;min-width:0;min-height:40px;font-size:clamp(.66rem,2.9vw,.92rem)}
+.mockup-theme .segmented button.secondary{border-color:transparent;background:transparent}
+.mockup-theme .meal-rows{margin:0 0 12px}
+.mockup-theme .meal-row{display:grid;grid-template-columns:46px minmax(0,1fr) auto auto;gap:9px;align-items:center;background:linear-gradient(140deg,var(--surface-top),var(--surface-bottom));border:1px solid var(--border);border-radius:13px;padding:7px;margin-bottom:6px}
+.mockup-theme .meal-row div{min-width:0;overflow-wrap:anywhere}
+.mockup-theme .meal-row div>*{display:block;line-height:1.3}
+.mockup-theme .meal-row small,.mockup-theme .profile-menu small{color:var(--muted)}
+.mockup-theme .meal-tile,.mockup-theme .profile-avatar{display:grid;place-items:center;background:var(--quiet-surface);border:1px solid var(--border);border-radius:12px;min-height:42px;color:var(--text)}
+.mockup-theme .meal-tile{background:linear-gradient(145deg,var(--brand-glow),var(--quiet-surface))}
+.mockup-theme .row-edit{width:36px;min-height:38px;padding:2px;text-align:center;font-size:1.1rem}
+.mockup-theme .wide-action{width:100%;margin-bottom:12px}
+.mockup-theme .record-panel{padding:13px;margin:10px 0;background:var(--surface-top);border:1px solid var(--border);border-radius:14px}
+.mockup-theme .record-panel>summary{cursor:pointer;font-weight:700}
+.mockup-theme .profile-summary{display:flex;align-items:center;gap:14px}
+.mockup-theme .profile-summary h3{margin:0}
+.mockup-theme .profile-avatar{width:62px;aspect-ratio:1;border-radius:50%;border:2px solid var(--brand-accent);font-size:1.9rem}
+.mockup-theme .profile-menu{display:grid;gap:8px;margin:12px 0}
+.mockup-theme .profile-menu button{text-align:left;display:grid;position:relative;padding:10px 34px 10px 12px}
+.mockup-theme .profile-menu button::after{content:'›';position:absolute;right:12px;top:calc(50% - .9em);font-size:1.25em}
+@media(max-width:650px){.mockup-theme #nav{position:fixed;inset:auto 0 0;max-width:none;padding-bottom:max(8px,env(safe-area-inset-bottom));border-radius:14px 14px 0 0}.mockup-theme:has(#nav:not(:empty)) main{padding-bottom:84px}.mockup-theme #nav:empty{display:none}.mockup-theme .meal-row .row-edit{width:36px}}
+</style><body class="mockup-theme"><header><div><h1 id="brand"></h1><small>Version 1.2</small></div><button id="profile-link" class="secondary avatar-button" aria-label="Open profile" onclick="go('Me')" hidden>Profile</button><button id="sign-out" class="secondary" onclick="signOut()" hidden>Sign out</button></header><aside class="connection"><span id="sync-note" role="status"></span> <button id="retry-sync" onclick="flushAccount()" hidden>Retry sync</button></aside><main id="main"></main><nav aria-label="Main navigation" id="nav"></nav><script src="config.js"></script><script src="hybrid.js"></script><script src="account.js"></script><script src="features.js"></script><script src="passkeys.js"></script><script src="design.js"></script><script src="app.js"></script></body></html>
+

@@ -26,7 +26,8 @@ function validatePassword(password, email) {
 function loginView() {
   $('brand').textContent = 'Wellness Together';
   $('nav').replaceChildren();
-  $('main').innerHTML = `<section><h2>Sign in</h2>
+  $('profile-link').hidden = true;
+  $('main').innerHTML = `<section class="login-card"><div class="login-heading"><span class="section-tag">Wellness Together</span><h2>Better together.</h2><p>Your health. Your journey.</p></div><h3>Sign in</h3>
     <form id="gate">
       <label>Email<input name="email" type="email" autocomplete="email" required></label>
       <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
@@ -191,4 +192,5 @@ window.addEventListener('beforeunload', event => {
     event.returnValue = '';
   }
 });
+
 

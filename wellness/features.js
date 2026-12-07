@@ -21,6 +21,7 @@ function editFields(id, index, entry) {
   form.querySelector('input').focus();
 }
 function editFood(index) {
+  openFoodEditor();
   const entry = {...s.foods[index]};
   for (const key of ['cal','p','c','f','sodium']) entry[key] = num(entry[key]) / (num(entry.qty) || 1);
   editFields('food',index,entry);
@@ -44,9 +45,11 @@ function profileView(main) {
     ${field('username','Username','','text','required pattern="[A-Za-z0-9_]{3,24}" maxlength="24"')}
     ${field('display_name','Display name','','text','required maxlength="60"')}
     <button disabled>Save profile</button></form><p role="status">Loading profile…</p>`;
-  main.prepend(card);
+  card.id='cloud-profile';
+  main.append(card);
   const form = card.querySelector('form'), status = card.querySelector('[role=status]'), button = form.querySelector('button');
   request('/rest/v1/wt_profiles?user_id=eq.'+id+'&select=username,display_name').then(([profile]) => {
+    if (profile?.display_name && card.isConnected) $('profile-display-name').textContent=profile.display_name;
     if (profile) for (const key of ['username','display_name']) form.elements.namedItem(key).value = profile[key];
     status.textContent = '';
     button.disabled = false;
@@ -58,7 +61,8 @@ function profileView(main) {
     try {
       await request('/rest/v1/wt_profiles?on_conflict=user_id','POST',
         {...data,username:data.username.toLowerCase(),user_id:id},true,'resolution=merge-duplicates,return=minimal');
-      status.textContent = 'Profile saved.';
+      if(card.isConnected)$('profile-display-name').textContent=data.display_name;
+    status.textContent = 'Profile saved.';
     } catch (error) { status.textContent = error.message; }
     finally { button.disabled = false; }
   };
@@ -71,19 +75,25 @@ const tools = [
   ['workouts','Workout log','Exercise, sets, reps or duration']
 ];
 
-function toolsView(main) {
-  main.innerHTML = `<h2>Wellness tools</h2>
-    <section><h3>DV Kitchen</h3><details><summary>Recaito chicken and rice bowl</summary>
+function toolsView(main,tab) {
+  const content = `
+    <section data-collection="Kitchen"><h3>DV Kitchen</h3><details><summary>Recaito chicken and rice bowl</summary>
     <p>Combine cooked brown rice, cooked chicken, sautéed bell peppers and a spoonful of recaito. Finish with lime.</p>
     <button onclick="addGroceries(['Brown rice','Chicken','Bell peppers','Recaito','Lime'])">Add ingredients to groceries</button></details>
     <details><summary>Miso ginger vegetable bowl</summary><p>Toss steamed vegetables and tofu with ginger, lime and a little miso. Serve over rice.</p>
     <button onclick="addGroceries(['Vegetables','Tofu','Ginger','Lime','Miso','Rice'])">Add ingredients to groceries</button></details>
     <details><summary>Build a meal plan</summary><p>Breakfast: yogurt and fruit. Lunch: recaito chicken and rice. Dinner: miso ginger vegetables and tofu.</p>
     <button onclick="addMealPlan()">Save sample day to plans</button></details></section>
-    <section><h3>Exercise library</h3><details><summary>Chair and wall workout</summary><p>Choose a comfortable number of sit-to-stands and wall presses, with a rest between movements. Save the template and update it with what you did.</p><button type="button" onclick="saveWorkoutTemplate(0)">Use this workout</button></details><details><summary>Walking session</summary><p>Choose a comfortable route and pace. Log your time or distance when you finish.</p><button type="button" onclick="saveWorkoutTemplate(1)">Use this workout</button></details><p><a href="https://www.nhs.uk/live-well/exercise/strength-and-resistance/" target="_blank" rel="noopener noreferrer">NHS strength and resistance workout videos</a></p><p><a href="https://www.nhs.uk/live-well/exercise/strength-exercises/" target="_blank" rel="noopener noreferrer">Illustrated sit-to-stand and wall press instructions</a></p><details><summary>Supported sit-to-stand</summary><p>Use a stable chair. Stand and sit with control, using your hands for support as needed.</p></details>
+    <section data-collection="Workouts"><h3>Exercise library</h3><details><summary>Chair and wall workout</summary><p>Choose a comfortable number of sit-to-stands and wall presses, with a rest between movements. Save the template and update it with what you did.</p><button type="button" onclick="saveWorkoutTemplate(0)">Use this workout</button></details><details><summary>Walking session</summary><p>Choose a comfortable route and pace. Log your time or distance when you finish.</p><button type="button" onclick="saveWorkoutTemplate(1)">Use this workout</button></details><p><a href="https://www.nhs.uk/live-well/exercise/strength-and-resistance/" target="_blank" rel="noopener noreferrer">NHS strength and resistance workout videos</a></p><p><a href="https://www.nhs.uk/live-well/exercise/strength-exercises/" target="_blank" rel="noopener noreferrer">Illustrated sit-to-stand and wall press instructions</a></p><details><summary>Supported sit-to-stand</summary><p>Use a stable chair. Stand and sit with control, using your hands for support as needed.</p></details>
     <details><summary>Wall push-up</summary><p>Place hands on a wall at shoulder height. Bend your elbows to approach the wall, then press away.</p></details>
     <details><summary>Walking</summary><p>Choose a comfortable pace and route. Log the time or distance in workouts.</p></details></section>`;
-  for (const [key,title,label] of tools) {
+  const view = toolSections[tab];
+  const navigation=tab==='Workouts'?trackNavigation(tab):['Kitchen','MealPlan','Supplements'].includes(tab)?mealNavigation(tab):'';
+  main.innerHTML = `<h2 class="screen-title">${view.heading}</h2>${navigation || `<button class="secondary" onclick="go('${view.parent}')">Back to ${view.label}</button>`}${content}`;
+  for (const section of main.querySelectorAll('[data-collection]')) {
+    if (section.dataset.collection !== tab) section.remove();
+  }
+  for (const [key,title,label] of tools.filter(([key]) => view.keys.includes(key))) {
     const card = document.createElement('section');
     card.innerHTML = `<h3>${title}</h3><form id="tool-${key}">
       ${field('day','Date',localDay(),'date','required')}
@@ -155,7 +165,12 @@ async function challengeView(main) {
     finally { button.disabled = false; }
   }
   try {
-    const challenges = await rpc('wt_my_challenges',{});
+    const [challenges,groups] = await Promise.all([rpc('wt_my_challenges',{}),rpc('wt_my_tribes',{}).catch(()=>[])]);
+    const picker=card.querySelector('select[name=p_tribe_id]');
+    for (const group of groups) {
+      const choice=document.createElement('option');
+      choice.value=group.tribe_id; choice.textContent=group.name; picker.append(choice);
+    }
     status.textContent = challenges.length ? '' : 'No cloud challenges yet.';
     for (const item of challenges) {
       const detail = document.createElement('details');
@@ -199,11 +214,11 @@ async function challengeView(main) {
 }
 async function groupView(main) {
   const section = document.createElement('section');
-  section.innerHTML = `<h3>Family and private groups</h3>
-    <details><summary>Create a group</summary><form data-action="wt_create_tribe">
-      ${field('p_name','Group name','','text','required maxlength="80"')}
+  section.innerHTML = `<h3>My Tribes</h3>
+    <details><summary>Create a Tribe</summary><form data-action="wt_create_tribe">
+      ${field('p_name','Tribe name','','text','required maxlength="80"')}
       ${field('p_invite_code','Custom share code','','text','required minlength="8" maxlength="32" pattern="[A-Za-z0-9]{8,32}"')}
-      <button>Create group</button></form></details>
+      <button>Create Tribe</button></form></details>
     <details><summary>Request to join</summary><form data-action="wt_request_join_tribe">
       ${field('p_code','Group code','','text','required minlength="8" maxlength="32" pattern="[A-Za-z0-9]{8,32}"')}
       <button>Request access</button></form></details>
@@ -258,6 +273,7 @@ function sampleChallenge() {
   form.elements.p_invite_code.focus();
 }
 function fillLookupProduct(product) {
+  openFoodEditor();
   const nutrients = product.nutriments || {};
   const keys = {cal:'energy-kcal',p:'proteins',c:'carbohydrates',f:'fat',sodium:'sodium'};
   const serving = product.serving_size && ['cal','p','c','f'].every(key => Number.isFinite(nutrients[keys[key]+'_serving']));
