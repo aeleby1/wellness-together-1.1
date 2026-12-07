@@ -76,21 +76,10 @@ const tools = [
 ];
 
 function toolsView(main,tab) {
-  const content = `
-    <section data-collection="Kitchen"><h3>DV Kitchen</h3><details><summary>Recaito chicken and rice bowl</summary>
-    <p>Combine cooked brown rice, cooked chicken, sautéed bell peppers and a spoonful of recaito. Finish with lime.</p>
-    <button onclick="addGroceries(['Brown rice','Chicken','Bell peppers','Recaito','Lime'])">Add ingredients to groceries</button></details>
-    <details><summary>Miso ginger vegetable bowl</summary><p>Toss steamed vegetables and tofu with ginger, lime and a little miso. Serve over rice.</p>
-    <button onclick="addGroceries(['Vegetables','Tofu','Ginger','Lime','Miso','Rice'])">Add ingredients to groceries</button></details>
-    <details><summary>Build a meal plan</summary><p>Breakfast: yogurt and fruit. Lunch: recaito chicken and rice. Dinner: miso ginger vegetables and tofu.</p>
-    <button onclick="addMealPlan()">Save sample day to plans</button></details></section>
-    `;;
   const view = toolSections[tab];
   const navigation=tab==='Workouts'?trackNavigation(tab):['Kitchen','MealPlan','Supplements'].includes(tab)?mealNavigation(tab):'';
-  main.innerHTML = `<h2 class="screen-title">${view.heading}</h2>${navigation || `<button class="secondary" onclick="go('${view.parent}')">Back to ${view.label}</button>`}${content}`;
-  for (const section of main.querySelectorAll('[data-collection]')) {
-    if (section.dataset.collection !== tab) section.remove();
-  }
+  main.innerHTML = `<h2 class="screen-title">${view.heading}</h2>${navigation || `<button class="secondary" onclick="go('${view.parent}')">Back to ${view.label}</button>`}`;
+  if(tab==='Kitchen')renderRecipes(main);
   if(tab==='Workouts')renderWorkoutLibrary(main);
   for (const [key,title,label] of tools.filter(([key]) => view.keys.includes(key))) {
     const card = document.createElement('section');
@@ -112,17 +101,13 @@ function toolsView(main,tab) {
   }
 }
 function editTool(key,index) { editFields('tool-'+key,index,s[key][index]); }
-function addGroceries(items) {
-  const list = s.groceries ??= [];
-  for (const text of items) if (!list.some(item => item.text===text && !item.done)) list.push({text,day:localDay()});
-  save(); render();
+function collectGroceries(items) {
+  const list=s.groceries??=[];
+  const additions=items.filter(text=>!list.some(item=>item.text===text&&!item.done));
+  list.push(...additions.map(text=>({text,day:localDay()})));
+  return additions.length;
 }
 function checkGrocery(index) { s.groceries[index].done = !s.groceries[index].done; save(); render(); }
-function addMealPlan() {
-  (s.plans ??= []).push({day:localDay(),text:'Breakfast: yogurt and fruit. Lunch: recaito chicken and rice. Dinner: miso ginger vegetables and tofu.'});
-  save(); render();
-}
-
 async function challengeView(main) {
   const card = document.createElement('section');
   card.innerHTML = `<h3>Cloud challenges</h3><button class="secondary" onclick="sampleChallenge()">Use a sample challenge</button>
@@ -451,4 +436,95 @@ function fillWorkoutDraft(title,lines) {
   input.value=[input.value.trim(),text].filter(Boolean).join('\n\n');
   input.focus();
   form.scrollIntoView({block:'start'});
+}
+
+const recipes = [
+  ['Tuna and egg nori bowl','Lunch',1,12,
+    ['1 (5-oz) can no-salt-added tuna, drained','1 hard-boiled egg, chopped','1/2 cup cooked rice','1/2 cup diced cucumber','1 tbsp plain Greek yogurt','1 tsp lemon juice','1 sheet nori'],
+    ['Mix the tuna, egg, yogurt and lemon juice.','Put the rice and cucumber in a bowl and spoon the tuna mixture over them.','Tear the nori over the bowl just before eating.']],
+  ['Recaito chicken and rice bowls','Dinner',2,30,
+    ['10 oz boneless skinless chicken breast, cubed','1 1/2 cups cooked brown rice','1 bell pepper, sliced','1/2 onion, sliced','1 tbsp recaito','2 tsp olive oil','1 lime'],
+    ['Heat the oil in a skillet over medium-high heat. Add the chicken and cook, stirring, until it is lightly browned.','Add the pepper, onion and recaito. Cook until the vegetables soften and the chicken reaches 165°F.','Divide the rice and chicken mixture between two bowls. Finish with lime juice.']],
+  ['Ginger miso tofu bowls','Dinner',2,25,
+    ['1 (14-oz) block firm tofu, drained and cubed','2 cups broccoli florets','1 carrot, thinly sliced','1 tbsp white miso','1 tsp grated ginger','1 tbsp lime juice','2 tsp neutral oil','1 1/2 cups cooked rice'],
+    ['Pat the tofu dry. Brown it in the oil in a skillet over medium-high heat, turning the cubes as the sides turn golden.','Steam the broccoli and carrot until tender-crisp. Whisk the miso, ginger and lime juice with 2 tbsp warm water.','Divide the rice, tofu and vegetables between two bowls and drizzle with the sauce.']],
+  ['Lean beef and sweet potato bowls','Lunch',2,30,
+    ['8 oz lean ground beef','1 large sweet potato, diced','1 bell pepper, diced','2 tsp olive oil, divided','1 tsp cumin','1/2 tsp smoked paprika','1 lime'],
+    ['Heat the oven to 425°F. Toss the sweet potato with 1 tsp oil and roast until tender, about 20–25 minutes.','Cook the beef and bell pepper in the remaining oil with cumin and paprika, breaking up the beef, until it reaches 160°F.','Divide the sweet potato and beef between two bowls and finish with lime.']],
+  ['Jerk-spiced chicken and cabbage','Dinner',2,30,
+    ['2 boneless skinless chicken thighs','2 cups shredded cabbage','1 carrot, grated','1 tbsp lime juice','2 tsp olive oil, divided','1/2 tsp ground allspice','1/2 tsp dried thyme','1/4 tsp garlic powder','Pinch of cayenne, optional'],
+    ['Mix the allspice, thyme, garlic powder and cayenne with 1 tsp oil. Rub the mixture over the chicken.','Heat the remaining oil in a skillet over medium heat and cook the chicken on both sides until it reaches 165°F.','Toss the cabbage and carrot with lime juice and serve alongside the chicken.']],
+  ['Ginger-lime salmon and broccoli','Dinner',2,25,
+    ['2 (5-oz) salmon fillets','2 cups broccoli florets','2 tsp olive oil','1 tsp grated ginger','1 lime','1 cup cooked rice'],
+    ['Heat the oven to 400°F. Toss the broccoli with 1 tsp oil on a sheet pan and roast for 8 minutes.','Rub the salmon with the remaining oil and ginger. Add it to the pan and roast until the salmon reaches 145°F.','Serve the salmon and broccoli with rice and lime wedges.']],
+  ['Berry yogurt crunch bowl','Breakfast',1,5,
+    ['3/4 cup plain Greek yogurt','1/2 cup berries','2 tbsp rolled oats','1 tbsp unsalted chopped almonds','1/4 tsp cinnamon'],
+    ['Spoon the yogurt into a bowl and stir in the cinnamon.','Top with the berries, oats and almonds just before serving.']],
+  ['Banana peanut butter overnight oats','Breakfast',1,10,
+    ['1/2 cup rolled oats','1/2 cup unsweetened milk of choice','1/4 cup plain Greek yogurt','1 tbsp unsalted peanut butter','1/2 banana, sliced','1/4 tsp cinnamon'],
+    ['Stir the oats, milk, yogurt, peanut butter and cinnamon together in a covered container.','Refrigerate for at least 4 hours or overnight. Stir again and top with sliced banana before eating.']],
+  ['Lime chickpea and cucumber salad','Lunch',2,15,
+    ['1 (15-oz) can chickpeas, drained and rinsed','1 cup diced cucumber','1 cup cherry tomatoes, halved','2 tbsp minced red onion','1 tbsp olive oil','2 tbsp lime juice','2 tbsp chopped cilantro'],
+    ['Combine the chickpeas, cucumber, tomatoes and onion in a bowl.','Whisk the oil and lime juice together. Toss with the salad and cilantro, then divide into two portions.']],
+  ['Apple cinnamon yogurt dip','Snack',2,8,
+    ['1 apple, sliced','1/2 cup plain Greek yogurt','1 tbsp unsalted peanut butter','1/4 tsp cinnamon'],
+    ['Stir the yogurt, peanut butter and cinnamon together until smooth.','Divide the dip between two small bowls and serve with the apple slices.']]
+];
+
+function renderRecipes(main) {
+  const card=document.createElement('section');
+  card.innerHTML=`<h3>DV Kitchen recipes</h3>
+    <div class="grid"><label>Search recipes<input type="search" class="recipe-search" placeholder="Try tuna or rice"></label>
+    <label>Meal type<select class="recipe-filter"><option value="">All meals</option>${['Breakfast','Lunch','Dinner','Snack'].map(meal=>`<option>${meal}</option>`).join('')}</select></label></div>
+    <p class="recipe-count" role="status"></p><div class="recipe-results"></div>
+    <p><a href="https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures" target="_blank" rel="noopener noreferrer">Safe cooking temperatures</a></p>`;
+  const search=card.querySelector('.recipe-search'),filter=card.querySelector('.recipe-filter');
+  const results=card.querySelector('.recipe-results'),count=card.querySelector('.recipe-count');
+  function update() {
+    const query=search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const matches=recipes.map((recipe,index)=>({recipe,index})).filter(({recipe:[name,meal,,,ingredients]})=>
+      (!filter.value||meal===filter.value)&&query.every(term=>[name,...ingredients].join(' ').toLowerCase().includes(term)));
+    count.textContent=`${matches.length} ${matches.length===1?'recipe':'recipes'}`;
+    results.innerHTML=matches.map(({recipe:[name,meal,serves,minutes,ingredients,steps],index})=>`
+      <details class="record-panel"><summary>${esc(name)}</summary>
+        <p><small>${esc(meal)} · Serves ${serves} · ${minutes} min active</small></p>
+        <h4>Ingredients</h4><ul>${ingredients.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>
+        <h4>Directions</h4><ol>${steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol>
+        <div class="section-actions"><button type="button" data-grocery="${index}">Add ingredients to grocery list</button></div>
+        <form data-recipe="${index}">${field('day','Meal-plan date',localDay(),'date','required')}
+          <button class="secondary">Add to meal plan</button></form><p class="recipe-status" role="status"></p>
+      </details>`).join('')||'<p>No recipes match those filters.</p>';
+  }
+  results.onclick=event=>{
+    const button=event.target.closest('button[data-grocery]');
+    if(!button)return;
+    const items=recipes[Number(button.dataset.grocery)][4];
+    const added=collectGroceries(items);
+    if(added)save();
+    const groceryList=$('tool-groceries')?.closest('section');
+    if(groceryList && added)render();
+    const restored=main.querySelector(`button[data-grocery="${button.dataset.grocery}"]`);
+    if(restored){
+      const detail=restored.closest('details');detail.open=true;
+      detail.querySelector('.recipe-status').textContent=added?'Ingredients added to your grocery list.':'These ingredients are already on your grocery list.';
+      restored.focus();
+    }
+  };
+  results.onsubmit=event=>{
+    const form=event.target.closest('form[data-recipe]');
+    if(!form)return;
+    event.preventDefault();
+    const [name,meal]=recipes[Number(form.dataset.recipe)];
+    const day=form.elements.namedItem('day').value;
+    const status=form.closest('details').querySelector('.recipe-status');
+    const plans=s.plans??=[];
+    const text=`${meal}: ${name}`;
+    if(plans.some(plan=>plan.day===day&&plan.text===text)){status.textContent='This recipe is already planned for that date.';return;}
+    plans.push({day,text});
+    save();
+    status.textContent='Recipe added to your meal plan.';
+  };
+  search.oninput=filter.onchange=update;
+  update();
+  main.append(card);
 }
