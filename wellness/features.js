@@ -84,15 +84,14 @@ function toolsView(main,tab) {
     <button onclick="addGroceries(['Vegetables','Tofu','Ginger','Lime','Miso','Rice'])">Add ingredients to groceries</button></details>
     <details><summary>Build a meal plan</summary><p>Breakfast: yogurt and fruit. Lunch: recaito chicken and rice. Dinner: miso ginger vegetables and tofu.</p>
     <button onclick="addMealPlan()">Save sample day to plans</button></details></section>
-    <section data-collection="Workouts"><h3>Exercise library</h3><details><summary>Chair and wall workout</summary><p>Choose a comfortable number of sit-to-stands and wall presses, with a rest between movements. Save the template and update it with what you did.</p><button type="button" onclick="saveWorkoutTemplate(0)">Use this workout</button></details><details><summary>Walking session</summary><p>Choose a comfortable route and pace. Log your time or distance when you finish.</p><button type="button" onclick="saveWorkoutTemplate(1)">Use this workout</button></details><p><a href="https://www.nhs.uk/live-well/exercise/strength-and-resistance/" target="_blank" rel="noopener noreferrer">NHS strength and resistance workout videos</a></p><p><a href="https://www.nhs.uk/live-well/exercise/strength-exercises/" target="_blank" rel="noopener noreferrer">Illustrated sit-to-stand and wall press instructions</a></p><details><summary>Supported sit-to-stand</summary><p>Use a stable chair. Stand and sit with control, using your hands for support as needed.</p></details>
-    <details><summary>Wall push-up</summary><p>Place hands on a wall at shoulder height. Bend your elbows to approach the wall, then press away.</p></details>
-    <details><summary>Walking</summary><p>Choose a comfortable pace and route. Log the time or distance in workouts.</p></details></section>`;
+    `;;
   const view = toolSections[tab];
   const navigation=tab==='Workouts'?trackNavigation(tab):['Kitchen','MealPlan','Supplements'].includes(tab)?mealNavigation(tab):'';
   main.innerHTML = `<h2 class="screen-title">${view.heading}</h2>${navigation || `<button class="secondary" onclick="go('${view.parent}')">Back to ${view.label}</button>`}${content}`;
   for (const section of main.querySelectorAll('[data-collection]')) {
     if (section.dataset.collection !== tab) section.remove();
   }
+  if(tab==='Workouts')renderWorkoutLibrary(main);
   for (const [key,title,label] of tools.filter(([key]) => view.keys.includes(key))) {
     const card = document.createElement('section');
     card.innerHTML = `<h3>${title}</h3><form id="tool-${key}">
@@ -325,14 +324,131 @@ function foodSearchView(main) {
   };
 }
 
-const workoutTemplates = [
-  'Chair and wall session\nSit-to-stand: ___ sets × ___ reps\nWall press: ___ sets × ___ reps',
-  'Walking session\nTime: ___ minutes\nDistance: ___'
+
+const exerciseCatalog = [
+  ['Upper body','Bodyweight','Wall push-up','Hands on the wall at chest height. Bend your elbows, then press away.'],
+  ['Upper body','Bodyweight','Incline push-up','Use a stable elevated surface. Lower your chest with your body in a straight line.'],
+  ['Upper body','Bodyweight','Push-up','Lower your chest between your hands, then press up without dropping your hips.'],
+  ['Upper body','Dumbbells','Dumbbell floor press','Lie on the floor and press the dumbbells above your chest. Lower until your upper arms touch down.'],
+  ['Upper body','Dumbbells','Dumbbell bench press','Press up from chest level. Lower slowly with your feet planted.'],
+  ['Upper body','Dumbbells','Supported dumbbell row','Support one hand on a stable bench and pull the dumbbell toward your hip.'],
+  ['Upper body','Dumbbells','Seated shoulder press','From a supported seat, press the weights overhead and return to shoulder height.'],
+  ['Upper body','Dumbbells','Lateral raise','With elbows slightly bent, raise the weights out to your sides and lower slowly.'],
+  ['Upper body','Dumbbells','Biceps curl','Keep your upper arms steady as you curl, then straighten your elbows with control.'],
+  ['Upper body','Bands','Band pull-apart','Hold the band in front of your chest. Pull your hands apart without shrugging.'],
+  ['Upper body','Bands','Seated band row','Use a secure anchor at chest height. Pull your elbows back, then return slowly.'],
+  ['Upper body','Gym machines','Lat pulldown','Pull the bar toward your upper chest without rocking back.'],
+  ['Upper body','Gym machines','Cable triceps pressdown','Keep your elbows by your sides and straighten your arms against the cable.'],
+  ['Upper body','Gym machines','Machine chest press','Adjust the seat so the handles start near chest height. Press forward and return with control.'],
+  ['Lower body','Bodyweight','Sit-to-stand','Stand from a stable chair, then sit slowly. Use your hands for support if needed.'],
+  ['Lower body','Bodyweight','Bodyweight squat','Bend your hips and knees together, then stand back up with your feet planted.'],
+  ['Lower body','Bodyweight','Supported reverse lunge','Hold a stable support and step one foot back. Bend both knees within a comfortable range.'],
+  ['Lower body','Bodyweight','Step-up','Step onto a low, stable platform. Step down under control and switch sides.'],
+  ['Lower body','Bodyweight','Glute bridge','Lie on your back with knees bent. Lift your hips, pause, then lower.'],
+  ['Lower body','Bodyweight','Standing calf raise','Hold a stable support, rise onto the balls of your feet and lower slowly.'],
+  ['Lower body','Dumbbells','Goblet squat','Hold a dumbbell at chest height while lowering into a squat and standing again.'],
+  ['Lower body','Dumbbells','Dumbbell Romanian deadlift','With soft knees, hinge at the hips and keep the dumbbells close to your legs.'],
+  ['Lower body','Bands','Lateral band walk','With the band above your knees, take small sideways steps while keeping tension on it.'],
+  ['Lower body','Gym machines','Leg press','Lower the platform with control through a comfortable range, then press it away.'],
+  ['Lower body','Gym machines','Seated hamstring curl','Adjust the pads to fit, bend your knees against resistance and return slowly.'],
+  ['Lower body','Gym machines','Leg extension','Align your knees with the machine pivot. Straighten your legs with control and lower.'],
+  ['Core','Bodyweight','Dead bug','Lie on your back and reach opposite arm and leg away, returning before switching sides.'],
+  ['Core','Bodyweight','Bird dog','From hands and knees, reach one arm and the opposite leg without turning your hips.'],
+  ['Core','Bodyweight','Forearm plank','Support yourself on forearms and toes or knees. Keep your trunk steady and breathe.'],
+  ['Core','Bodyweight','Side plank from knees','Stack your knees, place an elbow beneath the shoulder and lift your hips.'],
+  ['Core','Bands','Pallof press','Stand sideways to a secure anchor. Press your hands forward without twisting.'],
+  ['Core','Dumbbells','Suitcase carry','Hold one dumbbell at your side and walk upright. Then switch hands.'],
+  ['Cardio','Bodyweight','Walking','Choose a route and pace that let you move comfortably. Log time or distance.'],
+  ['Cardio','Bodyweight','March in place','Alternate lifting each knee and let your arms move naturally.'],
+  ['Cardio','Bodyweight','Low-impact step jack','Step out to one side while raising your arms, then return and switch sides.'],
+  ['Cardio','Gym machines','Stationary bike','Adjust the seat for a comfortable pedal stroke and record time or distance.'],
+  ['Cardio','Gym machines','Treadmill walk','Start at an easy speed and adjust it while staying in control.'],
+  ['Cardio','Gym machines','Elliptical','Maintain an even cadence and use the handles for support as needed.'],
+  ['Cardio','Gym machines','Rowing ergometer','Drive with your legs, then lean back slightly and pull. Reverse the sequence to return.'],
+  ['Conditioning','Dumbbells','Farmer carry','Hold a weight in each hand and walk with level shoulders and steady steps.'],
+  ['Conditioning','Dumbbells','Dumbbell squat to press','Stand up from a squat, then press the dumbbells overhead. Reset before each repetition.'],
+  ['Conditioning','Gym machines','Sled push','Grip the handles and move the sled forward with short, steady steps.'],
+  ['Conditioning','Gym machines','Ski ergometer','Pull the handles toward your thighs with a slight hip hinge and let them return with control.'],
+  ['Conditioning','Bodyweight','Bench burpee step-back','Place your hands on a stable bench, step back one foot at a time, then step in and stand.'],
+  ['Mobility','Bodyweight','Ankle rocks','Keep your heel down and move your knee gently forward over your toes.'],
+  ['Mobility','Bodyweight','Open-book rotation','Lie on your side with knees bent and rotate your top arm and chest open.'],
+  ['Mobility','Bodyweight','Cat-cow','On hands and knees, slowly alternate rounding and extending your back.'],
+  ['Mobility','Bodyweight','Wall calf stretch','Step one foot back, keep its heel down and bend your front knee gently.'],
+  ['Mobility','Bodyweight','Shoulder wall slide','Face the wall and slide your hands up and back down through a comfortable range.'],
+  ['Mobility','Bodyweight','Seated hip rotation','Sit tall and rotate your thigh gently inward and outward without forcing it.']
 ];
 
-function saveWorkoutTemplate(index) {
-  const input = $('tool-workouts').elements.namedItem('text');
-  if (input.value.trim() && !confirm('Replace the current workout draft?')) return;
-  input.value = workoutTemplates[index];
+const workoutRoutines = [
+  ['Chair and wall starter','Bodyweight',['Sit-to-stand','Wall push-up','Standing calf raise','Walking']],
+  ['At-home full body','Bodyweight',['Bodyweight squat','Incline push-up','Glute bridge','Bird dog']],
+  ['Dumbbell upper body','Dumbbells',['Dumbbell floor press','Supported dumbbell row','Seated shoulder press','Biceps curl']],
+  ['Dumbbell lower body','Dumbbells',['Goblet squat','Dumbbell Romanian deadlift','Step-up','Standing calf raise']],
+  ['Resistance band session','Bands',['Seated band row','Band pull-apart','Lateral band walk','Pallof press']],
+  ['Gym strength circuits','Gym machines',['Leg press','Machine chest press','Lat pulldown','Seated hamstring curl']],
+  ['Low-impact cardio','Bodyweight',['Walking','March in place','Low-impact step jack']],
+  ['Core stability','Bodyweight',['Dead bug','Bird dog','Side plank from knees']],
+  ['Mobility reset','Bodyweight',['Ankle rocks','Open-book rotation','Cat-cow','Shoulder wall slide']],
+  ['HYROX-inspired stations','Gym machines + dumbbells',['Ski ergometer','Sled push','Rowing ergometer','Farmer carry']]
+];
+
+function renderWorkoutLibrary(main) {
+  const section = document.createElement('section');
+  section.innerHTML = `<h3>Workout library</h3>
+    <details open><summary>Routines</summary><div class="workout-routines"></div></details>
+    <h4>Browse exercises</h4><label>Search exercises<input class="library-search" type="search" placeholder="Try row, core, or dumbbells"></label>
+    <div class="grid"><label>Training type<select class="library-type"></select></label>
+    <label>Equipment<select class="library-equipment"></select></label></div>
+    <p class="library-count" role="status"></p><div class="exercise-results"></div>
+    <p><a href="https://www.nhs.uk/live-well/exercise/strength-and-resistance/" target="_blank" rel="noopener noreferrer">NHS strength and resistance workout videos</a></p>
+    <p><a href="https://www.nhs.uk/live-well/exercise/strength-exercises/" target="_blank" rel="noopener noreferrer">Illustrated exercise guides</a></p>`;
+  const search=section.querySelector('.library-search');
+  const type=section.querySelector('.library-type');
+  const equipment=section.querySelector('.library-equipment');
+  const count=section.querySelector('.library-count');
+  const results=section.querySelector('.exercise-results');
+  const options=(column,label)=>`<option value="">${label}</option>`+
+    [...new Set(exerciseCatalog.map(row=>row[column]))].map(value=>`<option>${esc(value)}</option>`).join('');
+  type.innerHTML=options(0,'All training types');
+  equipment.innerHTML=options(1,'All equipment');
+  const routines=section.querySelector('.workout-routines');
+  routines.innerHTML=workoutRoutines.map(([name,gear,moves],index)=>`<details><summary>${esc(name)}</summary>
+    <p><small>${esc(gear)}</small></p><ol>${moves.map(move=>`<li>${esc(move)}</li>`).join('')}</ol>
+    <button type="button" data-routine="${index}">Use this routine</button></details>`).join('');
+  routines.onclick=event=>{
+    const button=event.target.closest('button[data-routine]');
+    if(!button)return;
+    const [name,,moves]=workoutRoutines[Number(button.dataset.routine)];
+    const timed=exercise=>['Cardio','Conditioning','Mobility'].includes(exerciseCatalog.find(row=>row[2]===exercise)?.[0]);
+    fillWorkoutDraft(name,moves.map(move=>move+(timed(move)?' — time or distance: ___':' — sets × reps: ___')));
+  };
+  results.onclick=event=>{
+    const button=event.target.closest('button[data-exercise]');
+    if(!button)return;
+    const [category,,name]=exerciseCatalog[Number(button.dataset.exercise)];
+    const detail=['Cardio','Conditioning','Mobility'].includes(category)?'Time or distance: ___':'Sets × reps: ___';
+    fillWorkoutDraft(name,[detail]);
+  };
+  const update=()=>{
+    const terms=search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    const matches=exerciseCatalog.map((row,index)=>({row,index})).filter(({row:[category,gear,name,cue]})=>
+      (!type.value||type.value===category)&&(!equipment.value||equipment.value===gear)&&
+      terms.every(term=>`${category} ${gear} ${name} ${cue}`.toLowerCase().includes(term)));
+    count.textContent=`${matches.length} ${matches.length===1?'exercise':'exercises'}`;
+    results.innerHTML=matches.map(({row:[category,gear,name,cue],index})=>`<details class="record-panel">
+      <summary>${esc(name)}</summary><p><small>${esc(category)} · ${esc(gear)}</small></p><p>${esc(cue)}</p>
+      <button type="button" data-exercise="${index}">Add to workout draft</button></details>`).join('')||
+      '<p>Try a different search or filter.</p>';
+  };
+  search.oninput=type.onchange=equipment.onchange=update;
+  update();
+  main.append(section);
+}
+
+function fillWorkoutDraft(title,lines) {
+  const form=$('tool-workouts');
+  const input=form.elements.namedItem('text');
+  const text=[title,...lines].join('\n');
+  input.value=[input.value.trim(),text].filter(Boolean).join('\n\n');
   input.focus();
+  form.scrollIntoView({block:'start'});
 }
