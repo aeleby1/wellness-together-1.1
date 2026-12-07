@@ -1,0 +1,729 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#142338"><title>Wellness Together 1.2</title><style>
+*{box-sizing:border-box}body{margin:0;background:var(--bg,#edf2f7);color:var(--fg,#142338);font:var(--size,18px)/1.5 system-ui,sans-serif}header,main,nav{max-width:760px;margin:auto;padding:16px}header{display:flex;justify-content:space-between;align-items:center}h1,h2,h3,p{margin:0 0 12px}h1{font-size:1.65rem}section{background:var(--panel,white);padding:20px;border-radius:20px;margin:12px 0;border:1px solid #8793a455}button,input,select,textarea{font:inherit;min-height:48px;border-radius:10px;padding:10px;border:1px solid #8492a4}input,select,textarea{width:100%;background:var(--panel,white);color:inherit}button{cursor:pointer;background:var(--accent,#2458c6);color:var(--ink,white);font-weight:650}button.secondary{background:var(--panel,white);color:var(--fg,#142338)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #e28c00;outline-offset:3px}label{display:block;margin:10px 0}nav{position:sticky;bottom:0;background:var(--panel,white);display:flex;gap:6px;flex-wrap:wrap;z-index:2}nav button{flex:1;padding:8px;font-size:.9em}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.big{font-size:2.5em;font-weight:750;line-height:1.2}progress{width:100%;height:16px;accent-color:var(--accent)}small{font-size:.85em}video{width:100%;max-height:280px} .entry{border-top:1px solid #8793a466;padding:12px 0} [hidden]{display:none!important}body{padding-bottom:12px}.connection{max-width:760px;margin:auto;padding:0 16px}.connection:has(span:empty){display:none}nav{bottom:env(safe-area-inset-bottom,0px)}button:disabled{opacity:.65}.grid>*{min-width:0}body{padding-bottom:4px}
+header{gap:12px}header h1{margin-bottom:0}header small{color:var(--fg);opacity:.76}
+#profile-link{margin-left:auto}
+#nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px;gap:4px;border:1px solid #8793a455;border-radius:18px 18px 0 0;box-shadow:0 -4px 30px #081e2420}
+#nav button{border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 2px;min-width:0;min-height:54px;font-size:clamp(.62rem,2.5vw,.86rem);line-height:1.2}
+.nav-icon{font-size:1.16rem;line-height:1.2}
+.today-hero,.login-heading{background:#0d292b;color:#fff;border-radius:22px;padding:clamp(19px,5vw,32px);margin-bottom:16px}
+.today-hero h2,.login-heading h2{font-size:clamp(1.8rem,7vw,3rem);line-height:1.1;margin-top:6px}
+.section-tag{color:#49d9ca;font-weight:750}
+.nutrition-card{display:grid;gap:8px}
+.calorie-ring{width:176px;aspect-ratio:1;max-width:100%;margin:0 auto 16px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#168a80 var(--progress),#8793a455 0);padding:11px}
+.calorie-ring>div{width:100%;height:100%;border-radius:50%;background:var(--panel,white);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:.78em}
+.calorie-ring b{font-size:2.2em;line-height:1.1}
+.section-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}
+.login-card{max-width:560px;margin:16px auto}
+@media(max-width:430px){main,header{padding:12px}section{padding:14px}header h1{font-size:1.18rem}header button{font-size:.75em;padding:6px}}
+</style><aside style="max-width:760px;margin:auto;padding:12px 16px">Design review · Sample data only</aside><header><div><h1 id="brand"></h1><small>Version 1.2</small></div><button id="profile-link" class="secondary" onclick="go('Me')" hidden>Profile</button><button id="sign-out" class="secondary" onclick="signOut()" hidden>Sign out</button></header><aside class="connection"><span id="sync-note" role="status"></span> <button id="retry-sync" onclick="flushAccount()" hidden>Retry sync</button></aside><main id="main"></main><nav aria-label="Main navigation" id="nav"></nav><script>
+function coachView(m,a){let c=s.coach||{name:'Atlas',style:'Supportive'},steps=sum(s.steps.filter(x=>x.day===day),'count');m.innerHTML=`<h2>${esc(c.name)} — wellness coach</h2><section><form id="coachprefs">${field('name','Coach name',c.name,'text','required maxlength="40"')}<label>Style<select name="style">${['Supportive','Direct','Educational'].map(v=>`<option ${v===c.style?'selected':''}>${v}</option>`).join('')}</select></label><button>Save coach</button></form></section><section><h3>Daily reflection · ${esc(day)}</h3><p>${c.style==='Direct'?'Review your records.':c.style==='Educational'?'Tracking can reveal patterns over time.':'Every small step counts.'}</p><p>${a.length?`${a.length} foods logged; ${fmt(sum(a,'cal'))} calories recorded.`:'No foods logged for this date. Log a meal when convenient.'}</p>${[['p','Protein'],['c','Carbohydrates'],['f','Fat']].map(([k,l])=>`<p>${l}: ${fmt(sum(a,k))} g logged${s.goals[k]?`; selected target ${s.goals[k]} g`:''}.</p>`).join('')}<p>${steps.toLocaleString()} steps recorded. Rest and comfortable movement both matter.</p><p>Meal idea: combine a protein, a grain or other starch, and vegetables you enjoy. Adapt to allergies and preferences.</p><p>Check-ins recorded in the last seven days: ${s.checks.filter(x=>{let d=new Date();d.setDate(d.getDate()-6);return x.day>=d.toISOString().slice(0,10)&&x.day<=localDay()}).length}.</p></section><section><h3>Optional AI conversation</h3><p>General wellness education only. Do not enter personal health information. Your question is sent to the configured AI provider; diary data is not sent.</p><form id="askcoach"><label>Question<textarea name="question" maxlength="500" required></textarea></label><label><input style="width:auto;min-height:auto" type="checkbox" required> I agree to send this question to the external provider.</label><button>Ask AI</button></form><p id="aianswer" role="status"></p></section>`;bind('coachprefs',x=>s.coach=x);$('askcoach').onsubmit=async e=>{e.preventDefault();let out=$('aianswer');out.textContent='Connecting…';try{let r=await fetch('/api/coach',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(session?.access_token||'')},body:JSON.stringify({question:e.target.question.value})});let j=await r.json();if(!r.ok)throw Error(j.error||'Unavailable');out.textContent=j.answer}catch(e){out.textContent='Optional AI unavailable. The free daily coach above still works. '+e.message}}}
+let session=null;const cfg=()=>window.WELLNESS_CONFIG||{};async function request(path,method='GET',body,auth=true,prefer='return=representation',retried=false){let {url,anonKey}=cfg();if(!url||!anonKey)throw Error('Cloud setup required');let r=await fetch(url.replace(/\/$/,'')+path,{method,headers:{apikey:anonKey,Authorization:'Bearer '+(auth&&session?session.access_token:anonKey),'Content-Type':'application/json',Prefer:prefer},...(body===undefined?{}:{body:JSON.stringify(body)})});if(r.status===401&&auth&&session?.refresh_token&&!retried){await refreshSession();return request(path,method,body,auth,prefer,true)}let j=await r.json().catch(()=>null);if(!r.ok)throw Error(j?.message||j?.msg||j?.error_description||'Request failed');return j}const rpc=(n,b)=>request('/rest/v1/rpc/'+n,'POST',b);function socialView(m){ const el=document.createElement('section'); el.innerHTML='<h3>Existing partner goals</h3><p id="socialstatus" role="status"></p><div id="cloudcontent"></div>'; m.append(el); loadSocial() }
+async function loadSocial(){const content=$('cloudcontent');const account=session?.user.id;try{let d=await rpc('social_snapshot',{});if(!content||content!==$('cloudcontent')||account!==session?.user.id)return;let id=session.user.id;$('socialstatus').textContent='Signed in';$('cloudcontent').innerHTML=`<p>Your friend code: <strong>${esc(id)}</strong></p><form id="friendform"><label>Friend code<input name="friend" required></label><button>Send friend request</button></form><h3>Friends</h3>${d.friends.map(f=>`<p>${esc(f.sender===id?f.receiver:f.sender)} · ${esc(f.status)} ${f.receiver===id&&f.status==='pending'?`<button onclick="socialAction('accept_friend',{friend_id:'${esc(f.id)}'})">Accept</button>`:''} <button onclick="socialAction('remove_friend',{friend_id:'${esc(f.id)}'})">Remove</button></p>`).join('')}<form id="goalform"><label>Accepted friend<select name="partner" required>${d.friends.filter(f=>f.status==='accepted').map(f=>`<option>${esc(f.sender===id?f.receiver:f.sender)}</option>`).join('')}</select></label>${field('title','Goal name','','text','required maxlength="100"')}<label>Type<select name="kind"><option value="steps">Steps</option><option value="weight">Weight change (lb)</option></select></label>${field('target','Combined target','','number','required min="0.01"')}${field('start','Start date',localDay(),'date','required')}${field('end','End date',localDay(),'date','required')}<button>Create private goal</button></form>${d.goals.map(g=>{let entries=d.entries.filter(x=>x.goal_id===g.id),total=entries.reduce((t,x)=>t+Number(x.amount),0);return `<section><h3>${esc(g.title)}</h3><p>${esc(g.start_date)} – ${esc(g.end_date)} · ${esc(g.kind)}</p><p>${fmt(total)} / ${esc(g.target)} combined</p><form onsubmit="event.preventDefault();socialAction('post_progress',{goal:'${g.id}',amount:Number(this.amount.value),entry_day:this.day.value})"><label>Date<input type="date" name="day" value="${localDay()}" required></label><label>${g.kind==='steps'?'Steps that day':'Weight change since previous entry (loss positive, gain negative)'}<input type="number" name="amount" step="any" required></label><button>Share check-in</button></form>${entries.map(x=>`<p>${x.author===id?'You':'Partner'} · ${esc(x.entry_day)} · ${esc(x.amount)}</p>`).join('')}<h4>Comments</h4>${d.comments.filter(x=>x.goal_id===g.id).map(x=>`<p>${x.author===id?'You':'Partner'}: ${esc(x.body)}</p>`).join('')}<form onsubmit="event.preventDefault();socialAction('post_comment',{goal:'${g.id}',message:this.message.value})"><label>Comment<textarea name="message" maxlength="1000" required></textarea></label><button>Post</button></form><button class="secondary" onclick="if(confirm('Remove shared goal and its records for both members?'))socialAction('delete_goal',{goal:'${g.id}'})">Remove goal</button></section>`}).join('')}`;for(let [form,action,convert] of [['friendform','send_friend',x=>x],['goalform','create_goal',x=>({...x,target:Number(x.target)})]])$(form).onsubmit=e=>{e.preventDefault();socialAction(action,convert(Object.fromEntries(new FormData(e.target))))}}catch(e){if(content===$('cloudcontent')&&$('socialstatus'))$('socialstatus').textContent=e.message}}async function socialAction(n,b){try{await rpc(n,b);await loadSocial()}catch(e){if($('socialstatus'))$('socialstatus').textContent=e.message}}
+
+</script><script>
+const recordLists = ['foods','saved','checks','steps','challenges','journal','plans','reviews','groceries','supplements','workouts'];
+let savedRows = new Map();
+let ready = false, pending = false, syncError = '', busy = false;
+const clearAccount = () => {
+  session = null;
+  ready = false;
+  pending = false;
+  syncError = '';
+  savedRows.clear();
+  s = structuredClone(defaults);
+  tab = 'Today';
+  day = localDay();
+};
+
+function validatePassword(password, email) {
+  const lower = password.toLowerCase();
+  const name = email.split('@')[0].toLowerCase();
+  if (password.length < 8 || new Set(lower).size < 5 ||
+      !/[a-z]/i.test(password) || !/[^a-z]/i.test(password) ||
+      /password|qwerty|letmein|12345|welcome|abc123|iloveyou/.test(lower) ||
+      (name.length >= 4 && lower.includes(name))) {
+    throw Error('Use at least 8 characters, including letters and a number, space, or symbol. Avoid common passwords and your email name.');
+  }
+}
+
+function loginView() {
+  $('brand').textContent = 'Wellness Together';
+  $('nav').replaceChildren();
+  $('profile-link').hidden = true;
+  $('main').innerHTML = `<section class="login-card"><div class="login-heading"><span class="section-tag">Wellness Together</span><h2>Better together.</h2><p>Your health. Your journey.</p></div><h3>Sign in</h3>
+    <form id="gate">
+      <label>Email<input name="email" type="email" autocomplete="email" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <div class="grid"><button value="login">Sign in</button>
+      <button value="signup" class="secondary">Create account</button></div>
+    </form><button id="passkey-sign-in" class="secondary" type="button" hidden>Sign in with a passkey</button> <button id="cancel-passkey" type="button" class="secondary" hidden>Cancel passkey</button><p id="passkey-help" hidden>First time using a passkey? Sign in with your password, then add one under Me → Passkeys.</p><p id="gate-status" role="status"></p></section>`;
+  bindPasskeySignIn();
+  $('gate').onsubmit = async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const status = $('gate-status');
+    const {email,password} = Object.fromEntries(new FormData(form));
+    const signup = event.submitter.value === 'signup';
+    for (const button of [...form.querySelectorAll('button'),$('passkey-sign-in')]) button.disabled = true;
+    try {
+      if (signup) validatePassword(password,email);
+      status.textContent = signup ? 'Creating account…' : 'Signing in…';
+      const result = await request('/auth/v1/' + (signup ? 'signup' : 'token?grant_type=password'),
+        'POST',{email,password},false);
+      form.elements.password.value = '';
+      if (!result.access_token) {
+        status.textContent = 'Check your email for a confirmation link, then return here to sign in.';
+        return;
+      }
+      if (!result.user?.id) throw Error('Supabase did not return an account.');
+      session = result;
+      await loadAccount();
+    } catch (error) {
+      if (session) clearAccount();
+      status.textContent = error.message;
+    } finally {
+      for (const button of [...form.querySelectorAll('button'),$('passkey-sign-in')]) button.disabled = false;
+    }
+  };
+}
+
+async function loadAccount() {
+  const id = session.user.id;
+  const rows = [];
+  for (let offset = 0; ; offset += 500) {
+    const page = await request('/rest/v1/wt_personal_records?user_id=eq.' + id +
+      '&select=id,category,record_date,data&order=id&limit=500&offset=' + offset);
+    rows.push(...page);
+    if (page.length < 500) break;
+  }
+  s = structuredClone(defaults);
+  for (const row of rows) {
+    if (row.category === 'wt12_preferences' && row.id === id) {
+      for (const key of [...Object.keys(defaults), 'coach'].filter(key => !recordLists.includes(key))) {
+        if (Object.hasOwn(row.data,key)) s[key] = row.data[key];
+      }
+    } else if (recordLists.includes(row.category.slice(5)) && row.category.startsWith('wt12_')) {
+      const list = row.category.slice(5);
+      (s[list] ??= []).push({...row.data, cloudId: row.id});
+    } else {
+      continue;
+    }
+    savedRows.set(row.id, row);
+  }
+  ready = true;
+  render();
+}
+
+function accountRows() {
+  const id = session.user.id;
+  const prefs = Object.fromEntries(Object.entries(s).filter(([key]) => !recordLists.includes(key)));
+  const rows = [{id, category:'wt12_preferences', record_date:savedRows.get(id)?.record_date || localDay(), data:prefs}];
+  for (const list of recordLists) {
+    for (const entry of s[list] || []) {
+      entry.cloudId ??= crypto.randomUUID();
+      const {cloudId, ...data} = entry;
+      rows.push({id:cloudId,category:'wt12_' + list,record_date:data.day || savedRows.get(cloudId)?.record_date || localDay(),data});
+    }
+  }
+  return rows;
+}
+
+function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map(key => [key,canonical(value[key])]));
+  return value;
+}
+
+function save() {
+  if (!ready) return;
+  pending = true;
+  void flushAccount();
+}
+
+async function flushAccount() {
+  if (busy || !ready) return;
+  busy = true;
+  syncError = '';
+  syncStatus();
+  try {
+    while (pending) {
+      pending = false;
+      const rows = structuredClone(accountRows());
+      const keep = new Set(rows.map(row => row.id));
+      const changed = rows.filter(row => JSON.stringify(canonical(row)) !== JSON.stringify(canonical(savedRows.get(row.id))));
+      if (changed.length) {
+        await request('/rest/v1/wt_personal_records?on_conflict=id','POST',
+          changed.map(row => ({...row,user_id:session.user.id})),true,'resolution=merge-duplicates,return=minimal');
+        for (const row of changed) savedRows.set(row.id,row);
+      }
+      for (const id of savedRows.keys()) {
+        if (keep.has(id)) continue;
+        await request('/rest/v1/wt_personal_records?id=eq.' + id + '&user_id=eq.' + session.user.id,
+          'DELETE',undefined,true,'return=minimal');
+        savedRows.delete(id);
+      }
+    }
+  } catch (error) {
+    pending = true;
+    syncError = 'Changes are waiting to sync. ' + error.message;
+  } finally {
+    busy = false;
+    syncStatus();
+  }
+}
+
+function syncStatus() {
+  $('sync-note').textContent = ready ? syncError || (busy ? 'Syncing…' : 'Cloud account connected') : '';
+  $('retry-sync').hidden = !syncError;
+  $('sign-out').hidden = !ready;
+}
+window.addEventListener('online', () => { if (pending) void flushAccount(); });
+
+async function signOut() {
+  if (busy || pending) {
+    $('sync-note').textContent = 'Finish syncing before signing out.';
+    return;
+  }
+  clearAccount();
+  render();
+}
+
+function importBackup(file) {
+  if (!file) return;
+  const user = session.user.id;
+  file.text().then(raw => {
+    if (!ready || session.user.id !== user) return;
+    const data = JSON.parse(raw);
+    if (!data || !['foods','checks','steps'].every(key => Array.isArray(data[key]))) {
+      throw Error('Choose a Wellness Together 1.1 JSON backup.');
+    }
+    if (!confirm('Import the records from this backup into the signed-in account?')) return;
+    for (const key of recordLists.slice(0,5)) {
+      const current = s[key] ??= [];
+      for (const {cloudId,...entry} of Array.isArray(data[key]) ? data[key] : []) {
+        if (!current.some(({cloudId,...existing}) => JSON.stringify(canonical(existing)) === JSON.stringify(canonical(entry)))) current.push(entry);
+      }
+    }
+    save();
+    render();
+  }).catch(error => alert(error.message));
+}
+
+window.addEventListener('beforeunload', event => {
+  if (pending || busy) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+});
+
+
+
+</script><script>
+let refreshTask;
+async function refreshSession() {
+  const current = session;
+  if (!refreshTask) {
+    refreshTask = request('/auth/v1/token?grant_type=refresh_token','POST',
+      {refresh_token:current.refresh_token},false).then(next => {
+      if (session === current) session = {...current,...next};
+    }).finally(() => { refreshTask = null; });
+  }
+  return refreshTask;
+}
+
+function editFields(id, index, entry) {
+  const form = $(id);
+  form.dataset.edit = index;
+  for (const [key,value] of Object.entries(entry)) {
+    if (form.elements.namedItem(key)) form.elements.namedItem(key).value = value;
+  }
+  form.querySelector('button').textContent = 'Save changes';
+  form.scrollIntoView();
+  form.querySelector('input').focus();
+}
+function editFood(index) {
+  const entry = {...s.foods[index]};
+  for (const key of ['cal','p','c','f','sodium']) entry[key] = num(entry[key]) / (num(entry.qty) || 1);
+  editFields('food',index,entry);
+}
+function editCheck(index) { editFields('check',index,s.checks[index]); }
+
+function progressChart(main) {
+  const card = document.createElement('section');
+  const values = [...s.steps].sort((a,b) => a.day.localeCompare(b.day)).slice(-7);
+  const max = Math.max(1,...values.map(x => num(x.count)));
+  card.innerHTML = `<h3>Recent step totals</h3>${values.map(x =>
+    `<p>${esc(x.day)} · ${num(x.count).toLocaleString()} steps
+    <progress aria-label="Steps on ${esc(x.day)}" max="${max}" value="${num(x.count)}"></progress></p>`).join('') || '<p>Log steps to see this chart.</p>'}`;
+  main.append(card);
+}
+
+function profileView(main) {
+  const card = document.createElement('section');
+  const id = session.user.id;
+  card.innerHTML = `<h3>Cloud profile</h3><form>
+    ${field('username','Username','','text','required pattern="[A-Za-z0-9_]{3,24}" maxlength="24"')}
+    ${field('display_name','Display name','','text','required maxlength="60"')}
+    <button disabled>Save profile</button></form><p role="status">Loading profile…</p>`;
+  main.prepend(card);
+  const form = card.querySelector('form'), status = card.querySelector('[role=status]'), button = form.querySelector('button');
+  request('/rest/v1/wt_profiles?user_id=eq.'+id+'&select=username,display_name').then(([profile]) => {
+    if (profile) for (const key of ['username','display_name']) form.elements.namedItem(key).value = profile[key];
+    status.textContent = '';
+    button.disabled = false;
+  }).catch(error => { status.textContent = error.message; });
+  form.onsubmit = async event => {
+    event.preventDefault();
+    button.disabled = true;
+    const data = Object.fromEntries(new FormData(form));
+    try {
+      await request('/rest/v1/wt_profiles?on_conflict=user_id','POST',
+        {...data,username:data.username.toLowerCase(),user_id:id},true,'resolution=merge-duplicates,return=minimal');
+      status.textContent = 'Profile saved.';
+    } catch (error) { status.textContent = error.message; }
+    finally { button.disabled = false; }
+  };
+}
+
+const tools = [
+  ['journal','Private journal','Reflection'], ['plans','Daily plans','Plan'],
+  ['reviews','Weekly reviews','What worked and what will you change?'],
+  ['groceries','Grocery list','Item'], ['supplements','Supplement log','Name and amount taken'],
+  ['workouts','Workout log','Exercise, sets, reps or duration']
+];
+
+function toolsView(main,tab) {
+  const content = `
+    <section data-collection="Kitchen"><h3>DV Kitchen</h3><details><summary>Recaito chicken and rice bowl</summary>
+    <p>Combine cooked brown rice, cooked chicken, sautéed bell peppers and a spoonful of recaito. Finish with lime.</p>
+    <button onclick="addGroceries(['Brown rice','Chicken','Bell peppers','Recaito','Lime'])">Add ingredients to groceries</button></details>
+    <details><summary>Miso ginger vegetable bowl</summary><p>Toss steamed vegetables and tofu with ginger, lime and a little miso. Serve over rice.</p>
+    <button onclick="addGroceries(['Vegetables','Tofu','Ginger','Lime','Miso','Rice'])">Add ingredients to groceries</button></details>
+    <details><summary>Build a meal plan</summary><p>Breakfast: yogurt and fruit. Lunch: recaito chicken and rice. Dinner: miso ginger vegetables and tofu.</p>
+    <button onclick="addMealPlan()">Save sample day to plans</button></details></section>
+    <section data-collection="Workouts"><h3>Exercise library</h3><details><summary>Chair and wall workout</summary><p>Choose a comfortable number of sit-to-stands and wall presses, with a rest between movements. Save the template and update it with what you did.</p><button type="button" onclick="saveWorkoutTemplate(0)">Use this workout</button></details><details><summary>Walking session</summary><p>Choose a comfortable route and pace. Log your time or distance when you finish.</p><button type="button" onclick="saveWorkoutTemplate(1)">Use this workout</button></details><p><a href="https://www.nhs.uk/live-well/exercise/strength-and-resistance/" target="_blank" rel="noopener noreferrer">NHS strength and resistance workout videos</a></p><p><a href="https://www.nhs.uk/live-well/exercise/strength-exercises/" target="_blank" rel="noopener noreferrer">Illustrated sit-to-stand and wall press instructions</a></p><details><summary>Supported sit-to-stand</summary><p>Use a stable chair. Stand and sit with control, using your hands for support as needed.</p></details>
+    <details><summary>Wall push-up</summary><p>Place hands on a wall at shoulder height. Bend your elbows to approach the wall, then press away.</p></details>
+    <details><summary>Walking</summary><p>Choose a comfortable pace and route. Log the time or distance in workouts.</p></details></section>`;
+  const view = toolSections[tab];
+  main.innerHTML = `<h2>${view.heading}</h2><button class="secondary" onclick="go('${view.parent}')">Back to ${view.label}</button>${content}`;
+  for (const section of main.querySelectorAll('[data-collection]')) {
+    if (section.dataset.collection !== tab) section.remove();
+  }
+  for (const [key,title,label] of tools.filter(([key]) => view.keys.includes(key))) {
+    const card = document.createElement('section');
+    card.innerHTML = `<h3>${title}</h3><form id="tool-${key}">
+      ${field('day','Date',localDay(),'date','required')}
+      <label>${label}<textarea name="text" maxlength="4000" required></textarea></label><button>Add record</button></form>
+      ${(s[key] || []).map((row,i) => `<div class="entry"><p><b>${esc(row.day)}</b></p>
+      <p>${esc(row.text)}</p>${key==='groceries' ? `<button class="secondary" onclick="checkGrocery(${i})">${row.done?'Purchased · undo':'Mark purchased'}</button>`:''}
+      <button class="secondary" onclick="editTool('${key}',${i})">Edit</button>
+      <button class="secondary" onclick="remove('${key}',${i})">Delete</button></div>`).join('')}`;
+    main.append(card);
+    const form = card.querySelector('form');
+    bind(form.id,entry => {
+      entry.text = entry.text.trim();
+      if (!entry.text) throw Error('Enter a record.');
+      if (form.dataset.edit === undefined) (s[key] ??= []).push(entry);
+      else Object.assign(s[key][Number(form.dataset.edit)],entry);
+    });
+  }
+}
+function editTool(key,index) { editFields('tool-'+key,index,s[key][index]); }
+function addGroceries(items) {
+  const list = s.groceries ??= [];
+  for (const text of items) if (!list.some(item => item.text===text && !item.done)) list.push({text,day:localDay()});
+  save(); render();
+}
+function checkGrocery(index) { s.groceries[index].done = !s.groceries[index].done; save(); render(); }
+function addMealPlan() {
+  (s.plans ??= []).push({day:localDay(),text:'Breakfast: yogurt and fruit. Lunch: recaito chicken and rice. Dinner: miso ginger vegetables and tofu.'});
+  save(); render();
+}
+
+async function challengeView(main) {
+  const card = document.createElement('section');
+  card.innerHTML = `<h3>Cloud challenges</h3><button class="secondary" onclick="sampleChallenge()">Use a sample challenge</button>
+    <details><summary>Create a challenge</summary><form data-action="wt_create_challenge">
+      ${field('p_title','Title','','text','required maxlength="100"')}
+      ${field('p_description','Description','','text','maxlength="500"')}
+      <label>Share with<select name="p_tribe_id"><option value="">By challenge code</option></select></label><label>Mode<select name="p_mode"><option value="team">Shared goal</option><option value="competition">Competition</option></select></label>
+      ${field('p_target','Target',10000,'number','required min="1"')}
+      ${field('p_start_date','Start',localDay(),'date','required')}
+      ${field('p_end_date','End',localDay(),'date','required')}
+      ${field('p_invite_code','Custom share code','','text','required minlength="8" maxlength="32" pattern="[A-Za-z0-9]{8,32}"')}
+      <button>Create step challenge</button></form></details>
+    <details><summary>Join a challenge</summary><form data-action="wt_join_challenge">
+      ${field('p_code','Share code','','text','required minlength="8" maxlength="32" pattern="[A-Za-z0-9]{8,32}"')}<button>Join</button></form></details>
+    <p role="status">Loading…</p><div class="challenge-list"></div>`;
+  main.append(card);
+  const status = card.querySelector('[role=status]');
+  const list = card.querySelector('.challenge-list');
+  for (const form of card.querySelectorAll('form')) {
+    form.onsubmit = event => {
+      event.preventDefault();
+      const data = Object.fromEntries(new FormData(form));
+      if (form.dataset.action === 'wt_create_challenge') {
+        if (data.p_end_date < data.p_start_date) { status.textContent = 'End date must follow start date.'; return; }
+        if (!data.p_tribe_id) delete data.p_tribe_id;
+        Object.assign(data,{p_category:'steps',p_unit:'steps',p_target:Number(data.p_target)});
+      }
+      void submit(form,form.dataset.action,data,render);
+    };
+  }
+  async function submit(form,action,data,after) {
+    const button = form.querySelector('button');
+    button.disabled = true;
+    status.textContent = 'Saving…';
+    try {
+      await rpc(action,data);
+      if (card.isConnected) { status.textContent = 'Saved.'; await after(); }
+    } catch (error) { status.textContent = error.message; }
+    finally { button.disabled = false; }
+  }
+  try {
+    const challenges = await rpc('wt_my_challenges',{});
+    status.textContent = challenges.length ? '' : 'No cloud challenges yet.';
+    for (const item of challenges) {
+      const detail = document.createElement('details');
+      detail.innerHTML = `<summary>${esc(item.title)}</summary><p>${esc(item.description)}</p>
+        <p>${esc(item.start_date)} to ${esc(item.end_date)} · target ${esc(item.target)} ${esc(item.unit)}</p>
+        ${item.creator_id===session?.user.id && item.invite_code ? `<p>Share code <strong>${esc(item.invite_code)}</strong></p>`:''}
+        <div class="activity"></div><form>
+        ${field('p_progress_date','Date',localDay(),'date','required')}
+        ${field('p_amount','Progress','','number','required')}<button>Save progress</button></form>
+        <form><label>Encouragement<textarea name="p_body" maxlength="1000" required></textarea></label>
+        <button>Post comment</button></form>`;
+      list.append(detail);
+      const params = {p_challenge_id:item.id}, activity = detail.querySelector('.activity');
+      async function load() {
+        activity.textContent = 'Loading…';
+        try {
+          const [totals,board,comments,own] = await Promise.all([
+            rpc('wt_challenge_totals',params),item.mode==='competition' ? rpc('wt_challenge_leaderboard',params) : [],
+            rpc('wt_get_challenge_comments',params),rpc('wt_my_challenge_progress',params)
+          ]);
+          activity.innerHTML = `<p>Total progress ${esc(totals[0]?.total_progress ?? 0)}</p>
+            ${item.mode==='competition' ? `<h4>Leaderboard</h4><ol>${board.map(row => `<li>${esc(row.display_name || row.username)} · ${esc(row.total_progress)}</li>`).join('')}</ol>` : ''}
+            <h4>Your check-ins</h4>${own.map(row => `<p>${esc(row.progress_date)} · ${esc(row.amount)}</p>`).join('')}
+            <h4>Comments</h4>${comments.map(row => `<p><b>${esc(row.display_name || row.username)}</b> ${esc(row.body)}</p>`).join('')}`;
+        } catch (error) { activity.textContent = error.message; }
+      }
+      detail.ontoggle = () => { if (detail.open) void load(); };
+      const [progress,comment] = detail.querySelectorAll('form');
+      progress.onsubmit = event => {
+        event.preventDefault();
+        const values = Object.fromEntries(new FormData(progress));
+        void submit(progress,'wt_log_challenge_progress',{...params,...values,p_amount:Number(values.p_amount)},load);
+      };
+      comment.onsubmit = event => {
+        event.preventDefault();
+        const {p_body} = Object.fromEntries(new FormData(comment));
+        void submit(comment,'wt_post_challenge_comment',{...params,p_body},async () => { comment.reset(); await load(); });
+      };
+    }
+  } catch (error) { status.textContent = error.message; }
+}
+async function groupView(main) {
+  const section = document.createElement('section');
+  section.innerHTML = `<h3>Family and private groups</h3>
+    <details><summary>Create a group</summary><form data-action="wt_create_tribe">
+      ${field('p_name','Group name','','text','required maxlength="80"')}
+      ${field('p_invite_code','Custom share code','','text','required minlength="8" maxlength="32" pattern="[A-Za-z0-9]{8,32}"')}
+      <button>Create group</button></form></details>
+    <details><summary>Request to join</summary><form data-action="wt_request_join_tribe">
+      ${field('p_code','Group code','','text','required minlength="8" maxlength="32" pattern="[A-Za-z0-9]{8,32}"')}
+      <button>Request access</button></form></details>
+    <p role="status">Loading groups…</p><div class="group-list"></div>`;
+  main.append(section);
+  const status = section.querySelector('[role=status]');
+  const list = section.querySelector('.group-list');
+  async function act(action,data,button) {
+    button.disabled = true;
+    try {
+      await rpc(action,data);
+      await load();
+      status.textContent = 'Saved.';
+    } catch (error) { status.textContent = error.message; }
+    finally { button.disabled = false; }
+  }
+  for (const form of section.querySelectorAll('form')) {
+    form.onsubmit = event => {
+      event.preventDefault();
+      void act(form.dataset.action,Object.fromEntries(new FormData(form)),form.querySelector('button'));
+    };
+  }
+  async function load() {
+    try {
+      const [groups,requests] = await Promise.all([rpc('wt_my_tribes',{}),rpc('wt_pending_tribe_requests',{})]);
+      if (!section.isConnected) return;
+      status.textContent = groups.length ? '' : 'No groups yet.';
+      const picker = section.parentElement.querySelector('select[name=p_tribe_id]');
+      if (picker) picker.innerHTML = '<option value="">By challenge code</option>' + groups.map(group =>
+        `<option value="${esc(group.tribe_id)}">${esc(group.name)}</option>`).join('');
+      list.innerHTML = groups.map(group => `<p><b>${esc(group.name)}</b>${group.invite_code ? ` · Code ${esc(group.invite_code)}` : ''}</p>`).join('');
+      for (const row of requests) {
+        const box = document.createElement('div');
+        box.innerHTML = `<p>Join request for ${esc(row.tribe_name)} · ${esc(row.requester_id)}</p><button>Approve</button> <button class="secondary">Decline</button>`;
+        list.append(box);
+        [...box.querySelectorAll('button')].forEach((button,index) => {
+          button.onclick = () => act('wt_review_tribe_request',
+            {p_tribe_id:row.tribe_id,p_user_id:row.requester_id,p_approve:index===0},button);
+        });
+      }
+    } catch (error) { status.textContent = error.message; }
+  }
+  await load();
+}
+
+function sampleChallenge() {
+  const form = document.querySelector('[data-action=wt_create_challenge]');
+  form.closest('details').open = true;
+  form.elements.p_title.value = 'Seven-day step challenge';
+  form.elements.p_description.value = 'Log your daily steps and encourage the group.';
+  form.elements.p_target.value = 10000;
+  form.elements.p_invite_code.focus();
+}
+function fillLookupProduct(product) {
+  const nutrients = product.nutriments || {};
+  const keys = {cal:'energy-kcal',p:'proteins',c:'carbohydrates',f:'fat',sodium:'sodium'};
+  const serving = product.serving_size && ['cal','p','c','f'].every(key => Number.isFinite(nutrients[keys[key]+'_serving']));
+  const suffix = serving ? '_serving' : '_100g';
+  const form = $('food').elements;
+  form.namedItem('name').value = [product.brands,product.product_name].filter(Boolean).join(' ') || 'Barcode '+product.code;
+  form.namedItem('basis').value = serving ? product.serving_size : '100 g';
+  form.namedItem('qty').value = 1;
+  for (const [key,name] of Object.entries(keys)) {
+    const value = nutrients[name+suffix];
+    form.namedItem(key).value = Number.isFinite(value) ? fmt(value*(key==='sodium'?1000:1)) : '';
+  }
+}
+
+function foodSearchView(main) {
+  const section = document.createElement('section');
+  section.innerHTML = `<h3>Search foods</h3><form>
+    ${field('term','Product name','','search','required minlength="3" maxlength="80"')}
+    <button>Search Open Food Facts</button></form><p role="status"></p><div class="results"></div>`;
+  main.append(section);
+  const form = section.querySelector('form');
+  const status = section.querySelector('[role=status]');
+  const results = section.querySelector('.results');
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const button = form.querySelector('button');
+    button.disabled = true;
+    results.replaceChildren();
+    status.textContent = 'Searching…';
+    try {
+      const term = form.elements.term.value.trim();
+      if (term.length < 3) throw Error('Enter at least three characters.');
+      const query = new URLSearchParams({search_terms:term,search_simple:'1',action:'process',json:'1',page_size:'8',
+        fields:'code,product_name,brands,serving_size,nutriments'});
+      const response = await fetch('https://world.openfoodfacts.org/cgi/search.pl?'+query);
+      if (!response.ok) throw Error('Food search is temporarily unavailable.');
+      const {products} = await response.json();
+      const matches = (products || []).filter(product => product.product_name);
+      status.textContent = matches.length ? 'Select a product and verify the nutrition against the package.' : 'No products found.';
+      for (const product of matches) {
+        const item = document.createElement('button');
+        item.className = 'secondary';
+        item.textContent = [product.product_name,product.brands].filter(Boolean).join(' · ');
+        item.onclick = () => { fillLookupProduct(product); $('food').scrollIntoView(); };
+        results.append(item);
+      }
+    } catch (error) { status.textContent = error.message; }
+    finally { button.disabled = false; }
+  };
+}
+
+const workoutTemplates = [
+  'Chair and wall session\nSit-to-stand: ___ sets × ___ reps\nWall press: ___ sets × ___ reps',
+  'Walking session\nTime: ___ minutes\nDistance: ___'
+];
+
+function saveWorkoutTemplate(index) {
+  const input = $('tool-workouts').elements.namedItem('text');
+  if (input.value.trim() && !confirm('Replace the current workout draft?')) return;
+  input.value = workoutTemplates[index];
+  input.focus();
+}
+
+</script><script>
+let passkeySdk;
+
+function passkeysSupported() {
+  return location.protocol === 'https:' && typeof PublicKeyCredential === 'function';
+}
+
+async function getPasskeyAuth(signal) {
+  passkeySdk ??= import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm')
+    .catch(error => { passkeySdk = null; throw error; });
+  const {createClient} = await passkeySdk;
+  signal.throwIfAborted();
+  const {url,anonKey} = cfg();
+  return createClient(url,anonKey,{
+    auth:{
+      storageKey:'wellness-passkey-' + crypto.randomUUID(),
+      persistSession:false,
+      autoRefreshToken:false,
+      detectSessionInUrl:false
+    }
+  }).auth;
+}
+
+async function runPasskeyPrompt(cancel, action) {
+  const controller = new AbortController();
+  const {signal} = controller;
+  const timeout = setTimeout(() => {
+    controller.abort(new DOMException('No passkey response. Try again in Chrome, Edge, or Safari, or use your password.','TimeoutError'));
+  }, 60000);
+  const aborted = new Promise((_,reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason), {once:true});
+  });
+  cancel.hidden = false;
+  cancel.onclick = () => controller.abort(new DOMException('Passkey canceled. You can still use your password.','AbortError'));
+  try {
+    return await Promise.race([action(signal),aborted]);
+  } finally {
+    clearTimeout(timeout);
+    cancel.hidden = true;
+    cancel.onclick = null;
+  }
+}
+
+function bindPasskeySignIn() {
+  const button = $('passkey-sign-in'), cancel = $('cancel-passkey'), form = $('gate');
+  const status = $('gate-status');
+  button.hidden = !passkeysSupported();
+  $('passkey-help').hidden = button.hidden;
+  button.onclick = async () => {
+    const buttons = [...form.querySelectorAll('button'),button];
+    for (const control of buttons) control.disabled = true;
+    status.textContent = 'Choose your passkey in the browser or device prompt.';
+    try {
+      const result = await runPasskeyPrompt(cancel, async signal => {
+        const auth = await getPasskeyAuth(signal);
+        const {data,error} = await auth.signInWithPasskey({options:{signal}});
+        signal.throwIfAborted();
+        if (error) throw error;
+        if (!data.session?.user?.id) throw Error('Passkey sign-in did not return a session.');
+        return data.session;
+      });
+      session = result;
+      await loadAccount();
+    } catch (error) {
+      if (session) clearAccount();
+      status.textContent = passkeyStatus(error);
+    } finally {
+      for (const control of buttons) control.disabled = false;
+    }
+  };
+}
+
+function passkeyStatus(error) {
+  if (error.code === 'passkey_disabled') return 'Passkeys are unavailable on this site. Sign in with email and password.';
+  if (error.name === 'AbortError' || error.name === 'TimeoutError') return error.message;
+  const cause = error.cause || error.originalError;
+  if (cause?.name === 'NotAllowedError' || /not allowed|timed out|cancelled|no passkey/i.test(error.message || '')) {
+    return 'No passkey was used. If you haven’t added one for this site, sign in with your password and go to Me → Passkeys.';
+  }
+  return error.message || 'The passkey request did not complete. You can still use your password.';
+}
+
+function passkeySettings(main) {
+  const card = document.createElement('section');
+  card.innerHTML = `<h3>Passkeys</h3><p>Add a passkey for this site. Your device may ask for face recognition, a fingerprint, a PIN, or a security key.</p>
+    <button type="button" class="secondary">Add a passkey</button>
+    <button type="button" class="secondary" hidden>Cancel</button><p role="status"></p>`;
+  const [button,cancel] = card.querySelectorAll('button');
+  const status = card.querySelector('[role=status]');
+  main.append(card);
+  if (!passkeysSupported()) {
+    button.hidden = true;
+    status.textContent = 'Open the hosted HTTPS app in a passkey-capable browser to add a passkey.';
+    return;
+  }
+  button.onclick = async () => {
+    const account = session?.user.id;
+    button.disabled = true;
+    status.textContent = 'Follow the browser or device prompt to save your passkey.';
+    try {
+      await runPasskeyPrompt(cancel, async signal => {
+        const auth = await getPasskeyAuth(signal);
+        const current = session;
+        if (!current || current.user.id !== account || !card.isConnected) return;
+        const {data,error} = await auth.setSession({access_token:current.access_token,refresh_token:current.refresh_token});
+        if (error) throw error;
+        if (session !== current || !card.isConnected) return;
+        if (data.session) session = data.session;
+        signal.throwIfAborted();
+        const response = await auth.registerPasskey({options:{signal}});
+        signal.throwIfAborted();
+        if (response.error) throw response.error;
+        status.textContent = 'Passkey added. You can use it the next time you sign in.';
+      });
+    } catch (error) { status.textContent = passkeyStatus(error); }
+    finally { button.disabled = false; }
+  };
+}
+
+</script><script>
+const toolSections = {
+  Kitchen:{heading:'DV Kitchen',parent:'Meals',label:'Nutrition',keys:['groceries']},
+  Supplements:{heading:'Supplements',parent:'Meals',label:'Nutrition',keys:['supplements']},
+  Workouts:{heading:'Workouts and videos',parent:'Progress',label:'Fitness',keys:['workouts']},
+  Tools:{heading:'Daily plan, weekly review and journal',parent:'Today',label:'Today',keys:['plans','reviews','journal']}
+};
+const mainTabs = [
+  ['Today','Today','⌂'],['Meals','Nutrition','◉'],['Progress','Fitness','↗'],
+  ['Together','My Circle','◎'],['Coach','Atlas','✦']
+];
+
+function renderNavigation() {
+  const current = toolSections[tab]?.parent || tab;
+  const nav = $('nav');
+  nav.innerHTML = mainTabs.map(([key,label,icon]) =>
+    `<button class="${key===current?'':'secondary'}" onclick="go('${key}')" ${key===current?'aria-current="page"':''}><span class="nav-icon" aria-hidden="true">${icon}</span><span>${label}</span></button>`).join('');
+  const profile = $('profile-link');
+  profile.hidden = false;
+}
+
+function caloriePercent(entries) {
+  const target = num(s.goals.cal);
+  return target ? Math.min(100,100 * sum(entries,'cal') / target) : 0;
+}
+
+function renderTodayPlan(main) {
+  const section = document.createElement('section');
+  const plans = (s.plans || []).filter(entry => entry.day===day);
+  const latestReview = [...(s.reviews || [])].sort((a,b)=>b.day.localeCompare(a.day))[0];
+  section.innerHTML = `<h3>Your daily plan</h3>${plans.map(plan=>`<p>${esc(plan.text)}</p>`).join('') || '<p>No plan saved for this date.</p>'}
+    <h3>Weekly review</h3>${latestReview?`<p>${esc(latestReview.text)}</p>`:'<p>No review saved yet.</p>'}
+    <button class="secondary" onclick="go('Tools')">Open plans, reviews and journal</button>`;
+  main.append(section);
+}
+
+</script><script>
+const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const defaults={name:'Wellness Together',accent:'#2458c6',theme:'light',size:18,goals:{cal:0,p:0,c:0,f:0},height:'',foods:[],saved:[],checks:[],steps:[],challenges:[]};let s=structuredClone(defaults);let tab='Today',stream=null,scanTimer=null,day=localDay();function localDay(){let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}function num(x){return Math.max(0,Number(x)||0)}function field(n,l,v='',type='number',extra=''){return `<label>${l}<input name="${n}" type="${type}" value="${esc(v)}" ${type==='number'?'min="0" step="any"':''} ${extra}></label>`}function sum(a,k){return a.reduce((t,x)=>t+num(x[k]),0)}function fmt(x){return Math.round(x*10)/10}function stop(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;clearInterval(scanTimer)}function theme(){let dark=s.theme!=='light',r=document.documentElement.style;r.setProperty('--bg',s.theme==='contrast'?'#000':dark?'#101722':'#edf2f7');r.setProperty('--panel',s.theme==='contrast'?'#111':dark?'#202c3b':'#fff');r.setProperty('--fg',dark?'#fff':'#142338');r.setProperty('--accent',s.accent);let rgb=s.accent.match(/\w\w/g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);r.setProperty('--ink',.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.179?'#000':'#fff');r.setProperty('--size',s.size+'px');$('brand').textContent=s.name;document.title=s.name+' 1.2'}
+function render(){stop();syncStatus();if(!ready){document.title='Wellness Together 1.2';document.documentElement.removeAttribute('style');loginView();return}theme();renderNavigation();let a=s.foods.filter(x=>x.day===day),m=$('main');if(tab==='Today'){m.innerHTML=`<div class="today-hero"><span class="section-tag">Wellness Together</span><h2>Today</h2><p>Your health. Your journey. Better together.</p></div><label>Diary date<input type="date" value="${day}" onchange="day=this.value;render()"></label><section class="nutrition-card"><div class="calorie-ring" style="--progress:${caloriePercent(a)}%"><div><span>Calories logged</span><b>${fmt(sum(a,'cal'))}</b></div></div>${s.goals.cal?`<progress value="${sum(a,'cal')}" max="${s.goals.cal}"></progress><p>${fmt(s.goals.cal-sum(a,'cal'))} calories remaining</p>`:'<p>Set your own goals in Me.</p>'}${[['p','Protein'],['c','Carbohydrates'],['f','Fat']].map(([k,l])=>`<p>${l}: <b>${fmt(sum(a,k))} g</b>${s.goals[k]?' / '+s.goals[k]+' g':''}</p>${s.goals[k]?`<progress aria-label="${l}" value="${sum(a,k)}" max="${s.goals[k]}"></progress>`:''}`).join('')}<p>Sodium: ${fmt(sum(a,'sodium'))} mg (known entries)</p></section><div class="grid"><button onclick="go('Meals');$('barcode').focus()">Scan food</button><button onclick="go('Meals')">Add meal</button><button onclick="go('Progress')">Check in / steps</button></div><section><h3>Meals</h3>${['Breakfast','Lunch','Dinner','Snacks'].map(x=>`<p>${x}: ${fmt(sum(a.filter(y=>y.meal===x),'cal'))} cal</p>`).join('')}</section>`;renderTodayPlan(m)}else if(tab==='Meals'){m.innerHTML=`<h2>Nutrition</h2><div class="section-actions"><button class="secondary" onclick="go('Kitchen')">DV Kitchen</button><button class="secondary" onclick="go('Supplements')">Supplements</button></div><h3>Food diary</h3><label>Date<input type="date" value="${day}" onchange="day=this.value;render()"></label><section><h3>Find exact barcode</h3><label>Barcode<input id="barcode" inputmode="numeric" pattern="[0-9]+"></label><div class="grid"><button onclick="lookup()">Find product</button><button onclick="camera()">Open camera</button></div><video id="video" playsinline muted hidden></video><p id="status" role="status"></p></section><section><h3>Add food</h3><form id="food">${field('name','Food name','','text','required')}${field('basis','Serving description','1 serving','text')}${field('qty','Number of servings',1,'number','required min="0.01"')}${field('cal','Calories per serving','','number','required')}${field('p','Protein (g)','','number','required')}${field('c','Carbohydrates (g)','','number','required')}${field('f','Fat (g)','','number','required')}${field('sodium','Sodium (mg), optional')}<label>Meal<select name="meal">${['Breakfast','Lunch','Dinner','Snacks'].map(x=>`<option>${x}</option>`).join('')}</select></label><button>Add to diary</button> <button type="button" class="secondary" onclick="saveFood()">Save for later</button></form></section><section><h3>Saved foods</h3>${s.saved.map((x,i)=>`<div class="entry">${esc(x.name)} <button onclick="fillSaved(${i})">Use</button> <button class="secondary" onclick="remove('saved',${i})">Delete</button></div>`).join('')||'None yet'}</section><section><h3>Logged foods</h3>${s.foods.map((x,i)=>x.day===day?`<div class="entry"><b>${esc(x.name)}</b><p>${esc(x.meal)} · ${fmt(x.cal)} cal · ${esc(x.qty)} serving(s)</p><button class="secondary" onclick="editFood(${i})">Edit</button> <button class="secondary" onclick="remove('foods',${i})">Delete</button></div>`:'').join('')||'None yet'}</section>`;foodSearchView(m);$('food').onsubmit=e=>{e.preventDefault();let x=foodData(),q=num(x.qty);const edited=$('food').dataset.edit; const entry={...x,day,...Object.fromEntries(['cal','p','c','f','sodium'].map(k=>[k,num(x[k])*q]))};if(edited===undefined)s.foods.push(entry);else Object.assign(s.foods[Number(edited)],entry);save();render()}}else if(tab==='Progress'){m.innerHTML=`<h2>Fitness</h2><div class="section-actions"><button class="secondary" onclick="go('Workouts')">Workouts and videos</button></div><h3>Progress</h3><section><h3>Body check-in</h3><form id="check">${field('day','Date',localDay(),'date','required')}${field('weight','Weight (lb)','','number','required min="1"')}${field('bf','Body fat (%)','','number','max="100"') }<label>Reflection<textarea name="note"></textarea></label><button>Save check-in</button></form></section><section><h3>Check-in history</h3>${s.checks.slice().sort((a,b)=>b.day.localeCompare(a.day)).map(x=>`<div class="entry"><b>${esc(x.day)} · ${esc(x.weight)} lb</b><p>${x.bf!==''?esc(x.bf)+'% body fat · ':''}${esc(x.note)}</p><button class="secondary" onclick="editCheck(${s.checks.indexOf(x)})">Edit</button> <button class="secondary" onclick="remove('checks',${s.checks.indexOf(x)})">Delete</button></div>`).join('')||'No check-ins yet'}</section><section><h3>Daily steps</h3><form id="step">${field('day','Date',localDay(),'date','required')}${field('count','Total steps for that day','','number','required step="1"')}<button>Save steps</button></form>${s.steps.map((x,i)=>`<p>${esc(x.day)}: ${num(x.count).toLocaleString()} <button class="secondary" onclick="remove('steps',${i})">Delete</button></p>`).join('')}</section>`;progressChart(m);bind('check',x=>{const edited=$('check').dataset.edit;if(edited===undefined)s.checks.push(x);else Object.assign(s.checks[Number(edited)],x)});bind('step',x=>{const previous=s.steps.find(y=>y.day===x.day);if(previous)Object.assign(previous,x);else s.steps.push(x)})}else if(toolSections[tab]){toolsView(m,tab)}else if(tab==='Coach'){coachView(m,a)}else if(tab==='Together'){m.innerHTML=`<h2>My Circle</h2><p>Plan private goals or share a cloud challenge with your group.</p><section><form id="challenge">${field('name','Challenge name','','text','required')}<label>Type<select name="kind"><option value="steps">Steps</option><option value="weight">Weight change (lb)</option></select></label>${field('target','Target','','number','required min="0.01"')}${field('start','Start date',localDay(),'date','required')}${field('end','End date',localDay(),'date','required')}${field('partner','Partner name (optional)','','text')}<button>Create challenge</button></form></section>${s.challenges.map((x,i)=>{let checks=s.checks.filter(y=>y.day>=x.start&&y.day<=x.end).sort((a,b)=>a.day.localeCompare(b.day)),own=x.kind==='steps'?sum(s.steps.filter(y=>y.day>=x.start&&y.day<=x.end),'count'):checks.length>1?Number(checks[0].weight)-Number(checks.at(-1).weight):0,total=own+num(x.partnerProgress);return `<section><h3>${esc(x.name)}</h3><p>${esc(x.start)} to ${esc(x.end)}</p><p>Your progress: ${fmt(own)}</p><label>${esc(x.partner||'Partner')} progress (manual)<input type="number" min="0" value="${num(x.partnerProgress)}" onchange="s.challenges[${i}].partnerProgress=num(this.value);save();render()"></label><p>Combined: ${fmt(total)} / ${esc(x.target)}</p><progress value="${Math.max(0,total)}" max="${num(x.target)}"></progress><h3>Local notes</h3>${(x.notes||[]).map(n=>`<p>${esc(n)}</p>`).join('')}<form onsubmit="event.preventDefault();(s.challenges[${i}].notes??=[]).push(this.note.value);save();render()"><label>Comment<textarea name="note" required></textarea></label><button>Add note</button></form><button class="secondary" onclick="editFields('challenge',${i},s.challenges[${i}])">Edit</button> <button class="secondary" onclick="remove('challenges',${i})">Delete challenge</button></section>`}).join('')}`;bind('challenge',x=>{if(x.end<x.start)throw Error('End date must follow start date');const edited=$('challenge').dataset.edit;if(edited===undefined)s.challenges.push(x);else Object.assign(s.challenges[Number(edited)],x)});challengeView(m);groupView(m);socialView(m)}else{m.innerHTML=`<h2>Profile and settings</h2><section><form id="settings">${field('name','App name',s.name,'text','required')}${field('height','Height (inches)',s.height)}<h3>Daily targets (0 = no target)</h3>${[['cal','Calories'],['p','Protein (g)'],['c','Carbs (g)'],['f','Fat (g)']].map(([k,l])=>field(k,l,s.goals[k])).join('')}<h3>Appearance</h3>${field('accent','Accent color',s.accent,'color')}<label>Theme<select name="theme">${['light','dark','contrast'].map(x=>`<option ${s.theme===x?'selected':''}>${x}</option>`).join('')}</select></label><label>Text size<select name="size">${[18,22,26].map(x=>`<option value="${x}" ${s.size==x?'selected':''}>${x===18?'Standard':x===22?'Large':'Extra large'}</option>`).join('')}</select></label><button>Save preferences</button></form></section><section><h3>Your data</h3><p>Personal records are private to your signed-in account.</p><button onclick="backup()">Export JSON</button><label>Import 1.1 backup<input type="file" accept=".json,application/json" onchange="importBackup(this.files[0])"></label></section>`;profileView(m);passkeySettings(m);bind('settings',x=>{Object.assign(s,{name:x.name,height:x.height,accent:x.accent,theme:x.theme,size:Number(x.size),goals:Object.fromEntries(['cal','p','c','f'].map(k=>[k,num(x[k])]))})})}}
+function bind(id,fn){$(id).onsubmit=e=>{e.preventDefault();try{fn(Object.fromEntries(new FormData(e.target)));save();render()}catch(err){alert(err.message)}}}function go(t){tab=t;render();window.scrollTo(0,0)}function remove(k,i){if(confirm('Delete this record?')){s[k].splice(i,1);save();render()}}function foodData(){return Object.fromEntries(new FormData($('food')))}function saveFood(){if(!$('food').reportValidity())return;s.saved.push(foodData());save();render()}function fillSaved(i){for(let [k,v] of Object.entries(s.saved[i]))if($('food').elements[k])$('food').elements[k].value=v;$('food').scrollIntoView()}function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));a.download='wellness-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+async function lookup(){stop();let code=$('barcode').value.trim(),status=$('status');if(!/^\d{8,14}$/.test(code)){status.textContent='Enter an 8–14 digit barcode.';return}status.textContent='Looking up exact barcode…';try{let r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+code+'.json?fields=code,product_name,brands,serving_size,nutriments');if(!r.ok)throw Error('Product not found or service unavailable');let j=await r.json();if(j.status!==1||!j.product)throw Error('No exact product found');if(!$('food')||!status.isConnected)return;fillLookupProduct(j.product);status.textContent='Open Food Facts match. Verify serving and nutrients against the package; fill any missing values.'}catch(e){status.textContent=e.message+'. Enter nutrition manually.'}}
+async function camera(){let status=$('status');try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS and browser permission');if(!window.BarcodeDetector){if(!window.ZXingBrowser){await new Promise((resolve,reject)=>{let script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js';script.onload=resolve;script.onerror=reject;document.head.append(script)})}let reader=new ZXingBrowser.BrowserMultiFormatReader();let v=$('video');v.hidden=false;let controls=await reader.decodeFromVideoDevice(undefined,v,(result,err,c)=>{if(result){c.stop();$('barcode').value=result.getText();lookup()}});stream=v.srcObject;return}let detector=new BarcodeDetector();stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});let v=$('video');v.hidden=false;v.srcObject=stream;await v.play();scanTimer=setInterval(async()=>{try{let a=await detector.detect(v);if(a.length&&stream){$('barcode').value=a[0].rawValue;lookup()}}catch{}},350)}catch(e){status.textContent='Camera unavailable. Enter barcode manually.';stop()}}render();if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+</script><script>
+request=async (route)=>{
+  if(route.includes('social_snapshot'))return {friends:[],goals:[],entries:[],comments:[]};
+  return [];
+};
+save=()=>{};
+s.accent='#168a80';
+s.goals={cal:1800,p:125,c:180,f:60};
+s.foods=[{day,meal:'Breakfast',cal:590,p:38,c:62,f:21},{day,meal:'Lunch',cal:490,p:40,c:54,f:17}];
+s.plans=[{day,text:'Log lunch · Take a walk · Check in with your circle'}];
+s.reviews=[{day,text:'Meal planning made weekday lunches easier.'}];
+session={user:{id:'00000000-0000-4000-8000-000000000001'}};
+ready=true;
+syncStatus=()=>{$('sync-note').textContent=''};
+render();
+</script></html>
+
