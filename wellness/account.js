@@ -32,7 +32,7 @@ function loginView() {
       <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
       <div class="grid"><button value="login">Sign in</button>
       <button value="signup" class="secondary">Create account</button></div>
-    </form><button id="passkey-sign-in" class="secondary" type="button" hidden>Sign in with a passkey</button><p id="gate-status" role="status"></p></section>`;
+    </form><button id="passkey-sign-in" class="secondary" type="button" hidden>Sign in with a passkey</button> <button id="cancel-passkey" type="button" class="secondary" hidden>Cancel passkey</button><p id="passkey-help" hidden>First time using a passkey? Sign in with your password, then add one under Me → Passkeys.</p><p id="gate-status" role="status"></p></section>`;
   bindPasskeySignIn();
   $('gate').onsubmit = async event => {
     event.preventDefault();
@@ -191,3 +191,4 @@ window.addEventListener('beforeunload', event => {
     event.returnValue = '';
   }
 });
+
