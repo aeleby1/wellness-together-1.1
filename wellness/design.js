@@ -35,47 +35,87 @@ function renderTodayPlan(main) {
   main.append(section);
 }
 
-function renderHomeShortcuts() {
-  const steps = s.steps.filter(entry=>entry.day===day).reduce((total,entry)=>total+num(entry.count),0);
+function renderHomeOverview(entries) {
+  const logged = sum(entries,'cal');
+  const goal = num(s.goals.cal);
+  const steps = sum(s.steps.filter(entry=>entry.day===day),'count');
   const workouts = (s.workouts || []).filter(entry=>entry.day===day).length;
-  return `<div class="quick-grid"><button onclick="go('Tools')">My Plan</button>
-    <button onclick="go('Progress')">Track</button><button onclick="go('Meals')">Meals</button>
-    <button onclick="go('Together')">Tribes</button></div>
-    <section class="focus-card"><h3>Today’s Focus</h3><p>Move · Fuel · Hydrate · Reset</p><button class="secondary" onclick="go('Coach')">Open Atlas</button></section>
-    <div class="metric-grid">
-      <div><b class="metric-ring progress-teal">${steps.toLocaleString()}</b><small>Steps</small></div>
-      <div><b class="metric-ring progress-cyan">${num(s.goals.cal)?caloriePercent(s.foods.filter(entry=>entry.day===day)).toFixed(0)+'%':'—'}</b><small>Nutrition goal</small></div>
-      <div><b class="metric-ring progress-violet">${workouts}</b><small>Workouts logged</small></div>
-    </div>`;
+  const date = new Date(day+'T12:00:00');
+  const dateLabel = Number.isNaN(date.getTime()) ? 'Diary' : date.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
+  const remaining = Math.round(goal-logged);
+  const caption = !goal ? 'Set a calorie target in Profile to see progress.' : remaining >= 0 ? remaining.toLocaleString()+' calories remaining' : Math.abs(remaining).toLocaleString()+' calories over target';
+  return `<section class="home-overview"><div><p class="overview-date">${esc(dateLabel)}</p><h2>Today</h2><p class="overview-caption">${caption}</p></div>
+    <div class="overview-ring" style="--progress:${caloriePercent(entries)}%" aria-label="${Math.round(logged)} calories logged"><div><b>${Math.round(logged).toLocaleString()}</b><small>cal logged</small></div></div></section>
+    <div class="home-actions"><button onclick="go('Meals');openFoodEditor()">Add meal</button><button class="secondary" onclick="go('Meals');$('barcode').focus()">Scan food</button>
+    <button class="secondary" onclick="go('Workouts')">Log workout</button><button class="secondary" onclick="go('Kitchen')">Find recipes</button></div>
+    <div class="home-details"><section><strong>${steps.toLocaleString()}</strong><small>Steps logged</small></section>
+    <section><strong>${fmt(sum(entries,'p'))} g</strong><small>Protein logged</small></section>
+    <section><strong>${workouts}</strong><small>Workouts logged</small></section></div>
+    <section class="focus-card"><div><h3>Today’s focus</h3><p>Review your plan and check in with Atlas.</p></div><button class="secondary" onclick="go('Tools')">My plan</button><button class="secondary" onclick="go('Coach')">Atlas</button></section>`;
 }
-
-const avatarChoices = {
-  lotus:{label:'Lotus',symbol:'✿'},
-  crown:{label:'Crown',symbol:'♛'},
-  star:{label:'Star',symbol:'★'},
-  heart:{label:'Heart',symbol:'♥'},
-  moon:{label:'Moon',symbol:'☾'},
-  lightning:{label:'Lightning',symbol:'ϟ'}
-};
 
 function avatarIcon(value) {
-  const avatar = Object.hasOwn(avatarChoices,value) ? avatarChoices[value] : avatarChoices.lotus;
-  return `<span aria-hidden="true">${avatar.symbol}</span>`;
+  return avatarArtwork(value);
 }
 
+const appearanceFinishes = {solid:'Solid', brushed:'Brushed metal', chrome:'Polished chrome', gold:'Champagne gold', copper:'Burnished copper'};
+const appearanceDensities = {comfortable:'Comfortable', compact:'Compact', spacious:'Spacious'};
+const hexColor = value => /^#[a-f0-9]{6}$/i.test(value || '') ? value : '';
+
 function appearanceFields() {
-  return `<label>Header avatar<select name="avatar">
-    ${Object.entries(avatarChoices).map(([id,avatar])=>`<option value="${id}" ${s.avatar===id?'selected':''}>${avatar.symbol} ${avatar.label}</option>`).join('')}
-    </select></label><label>Layout density<select name="density">
-    <option value="comfortable" ${s.density==='comfortable'?'selected':''}>Comfortable</option>
-    <option value="compact" ${s.density==='compact'?'selected':''}>Compact</option>
-    </select></label>`;
+  const appearance = s.appearance || {};
+  const customColor = (key, label, fallback) => `<div class="appearance-color">
+    <label><input type="checkbox" name="${key}Enabled" value="on" ${hexColor(appearance[key])?'checked':''}> Custom ${label.toLowerCase()}</label>
+    <label>${label} color<input type="color" name="${key}Color" value="${hexColor(appearance[key]) || fallback}"
+      oninput="this.form.elements.${key}Enabled.checked=true"></label></div>`;
+  return `<button type="button" class="secondary" onclick="openAvatarPicker(this)">Change header avatar</button>
+    <div class="appearance-colors">${customColor('background','Background',s.theme==='light'?'#f0f1f3':'#0b0d10')}
+      ${customColor('button','Button',hexColor(s.accent)||'#727985')}
+      <div class="appearance-color">${field('accent','Accent color',hexColor(s.accent)||'#727985','color')}</div></div>
+    <div class="grid"><label>Layout density<select name="density">
+      ${Object.entries(appearanceDensities).map(([key,label])=>`<option value="${key}" ${s.density===key?'selected':''}>${label}</option>`).join('')}
+    </select></label><label>Metallic finish<select name="finish">
+      ${Object.entries(appearanceFinishes).map(([key,label])=>`<option value="${key}" ${appearance.finish===key?'selected':''}>${label}</option>`).join('')}
+    </select></label></div>
+    <label>Panel opacity <output for="appearance-opacity">${appearanceOpacity(appearance.opacity)}%</output>
+      <input id="appearance-opacity" name="opacity" type="range" min="35" max="100" value="${appearanceOpacity(appearance.opacity)}"
+        oninput="this.previousElementSibling.value=this.value+'%'"></label>`;
+}
+
+function appearanceOpacity(value) {
+  const percent = Number(value);
+  return value != null && Number.isFinite(percent) ? Math.max(35,Math.min(100,Math.round(percent))) : 100;
+}
+
+function appearanceFromSettings(values) {
+  return {
+    background: values.backgroundEnabled ? hexColor(values.backgroundColor) : '',
+    button: values.buttonEnabled ? hexColor(values.buttonColor) : '',
+    finish: Object.hasOwn(appearanceFinishes,values.finish) ? values.finish : 'solid',
+    opacity: appearanceOpacity(values.opacity)
+  };
+}
+
+function contrastingInk(color) {
+  const [red,green,blue] = color.slice(1).match(/../g).map(hex => {
+    const channel = parseInt(hex,16) / 255;
+    return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4;
+  });
+  return .2126 * red + .7152 * green + .0722 * blue > .179 ? '#000' : '#fff';
 }
 
 function applyAppearance() {
   const root=document.documentElement;
+  const appearance=s.appearance || {};
+  const finish=Object.hasOwn(appearanceFinishes,appearance.finish)?appearance.finish:'solid';
+  const button=hexColor(appearance.button) || hexColor(s.accent) || '#727985';
   root.dataset.theme=['light','dark','contrast'].includes(s.theme)?s.theme:'dark';
-  root.dataset.density=s.density==='compact'?'compact':'comfortable';
+  root.dataset.density=Object.hasOwn(appearanceDensities,s.density)?s.density:'comfortable';
+  root.dataset.finish=finish;
+  root.style.setProperty('--custom-background',hexColor(appearance.background));
+  root.style.setProperty('--button-color',button);
+  root.style.setProperty('--button-ink',contrastingInk(button));
+  root.style.setProperty('--panel-opacity',appearanceOpacity(appearance.opacity)+'%');
 }
 
 function segmented(items,current,label) {

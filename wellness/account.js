@@ -2,6 +2,8 @@ const recordLists = ['foods','saved','checks','steps','challenges','journal','pl
 let savedRows = new Map();
 let ready = false, pending = false, syncError = '', busy = false;
 const clearAccount = () => {
+  workoutDraft = undefined;
+  document.getElementById('avatar-picker')?.close();
   session = null;
   ready = false;
   pending = false;
@@ -41,7 +43,8 @@ function loginView() {
     const status = $('gate-status');
     const {email,password} = Object.fromEntries(new FormData(form));
     const signup = event.submitter.value === 'signup';
-    for (const button of [...form.querySelectorAll('button'),$('passkey-sign-in')]) button.disabled = true;
+    const controls = [...form.querySelectorAll('button'),$('passkey-sign-in')];
+    for (const button of controls) button.disabled = true;
     try {
       if (signup) validatePassword(password,email);
       status.textContent = signup ? 'Creating account…' : 'Signing in…';
@@ -59,7 +62,7 @@ function loginView() {
       if (session) clearAccount();
       status.textContent = error.message;
     } finally {
-      for (const button of [...form.querySelectorAll('button'),$('passkey-sign-in')]) button.disabled = false;
+      for (const button of controls) button.disabled = false;
     }
   };
 }
@@ -192,5 +195,3 @@ window.addEventListener('beforeunload', event => {
     event.returnValue = '';
   }
 });
-
-
