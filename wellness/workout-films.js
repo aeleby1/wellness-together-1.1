@@ -112,10 +112,9 @@ function bindFilmedDemos(library) {
     const actions = document.createElement('div');
     actions.className = 'filmed-demo-actions';
     actions.append(close, source);
-    container.replaceChildren(frame, actions);
+    container.replaceChildren(actions, frame);
     player = {button, container};
-    frame.focus();
-    container.scrollIntoView({block:'nearest'});
+    actions.scrollIntoView({block:'nearest'});
   });
   library.addEventListener('toggle', event => {
     if (!event.target.open && player && event.target.contains(player.container)) closePlayer();

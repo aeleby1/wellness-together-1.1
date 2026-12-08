@@ -1,1 +1,44 @@
-const CACHE='wellness-v12-live-design-1';self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./app.js','./account.js','./passkeys.js','./features.js','./workout-log.js','./workout-films.js','./avatar-picker.js','./design.js','./hybrid.js','./config.js','./manifest.json','./icon-192.png','./icon-512.png']))));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE&&k.startsWith('wellness-')).map(k=>caches.delete(k))))));self.addEventListener('fetch',e=>{if(e.request.method==='GET'&&!new URL(e.request.url).pathname.startsWith('/api/')&&new URL(e.request.url).origin===self.location.origin)e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)))});
+const RELEASE = '1.2.1';
+const CACHE = 'wellness-v12-mobile-media';
+const scripts = ['config','hybrid','account','features','workout-log','workout-films','avatar-picker','passkeys','design','app'];
+const shell = ['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png',
+  ...scripts.map(name => `./${name}.js?v=${RELEASE}`)];
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(shell.map(url => new Request(new URL(url,self.location.href),{cache:'reload'})));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key !== CACHE && key.startsWith('wellness-')).map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  const navigation = request.mode === 'navigate';
+  const photo = url.pathname.startsWith(new URL('./recipe-photos/',self.location.href).pathname);
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      const response = await fetch(request,navigation ? {cache:'no-cache'} : {});
+      if (photo && response.ok && response.headers.get('content-type')?.startsWith('image/')) {
+        await cache.put(request,response.clone()).catch(()=>{});
+      }
+      return response;
+    } catch {
+      const saved = await cache.match(request);
+      if (saved) return saved;
+      if (navigation) return await cache.match('./index.html') || Response.error();
+      return Response.error();
+    }
+  })());
+});

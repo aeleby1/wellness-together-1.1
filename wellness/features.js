@@ -752,7 +752,7 @@ function renderRecipes(main) {
     count.textContent=`${matches.length} ${matches.length===1?'recipe':'recipes'}`;
     results.innerHTML=matches.map(({recipe:[name,meal,serves,minutes,ingredients,steps,diet],index})=>`
       <details class="record-panel"><summary class="recipe-summary">
-        <img class="recipe-photo" src="${recipePhotoPath(name)}" alt="" width="440" height="440" loading="lazy" decoding="async">
+        <img class="recipe-photo" src="${recipePhotoPath(name)}" alt="" width="440" height="440" decoding="async">
         <span>${esc(name)}</span></summary>
         <p><small>${esc(meal)}${diet?' · '+esc(diet):''} · Serves ${serves} · ${minutes} min active</small></p>
         ${renderRecipeMacros(name)}
